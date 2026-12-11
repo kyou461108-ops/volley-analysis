@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex,nofollow">
+<title>バレーボール部 データ分析ツール</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --navy:#0c1f38; --navy-2:#16304f;
+  --blue:#2f86de; --blue-strong:#1f6fc4; --blue-soft:#e8f2fc; --blue-line:#cfe2f6;
+  --bg:#f5f8fc; --surface:#ffffff; --line:#e2e9f2; --line-2:#eef2f7;
+  --text:#14233a; --text-2:#4d5e74; --text-3:#7a8a9e;
+  --good:#1f8a4c; --good-bg:#e7f5ec; --warn:#b26a00; --warn-bg:#fff4e0; --bad:#c8362e; --bad-bg:#fdecea;
+  --radius:10px; --shadow:0 1px 2px rgba(12,31,56,.05),0 4px 14px rgba(12,31,56,.05);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;font-size:14px;line-height:1.55}
+button,input,select{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- header ---------- */
+header.app{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+.brandbar{height:4px;background:linear-gradient(90deg,#1c5fa8,#2f86de 55%,#5aa9ee)}
+.hrow{display:flex;align-items:center;gap:14px;padding:10px 22px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;margin-right:8px}
+.mark{width:32px;height:32px;border-radius:8px;background:var(--navy);display:grid;place-items:center}
+.mark svg{width:20px;height:20px}
+.brand h1{font-size:15px;margin:0;font-weight:700;letter-spacing:.02em;color:var(--navy)}
+.brand small{display:block;font-size:11px;color:var(--text-3);font-weight:500}
+.ctrls{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;flex:1}
+.ctrl{display:flex;flex-direction:column;gap:2px}
+.ctrl>label{font-size:11px;color:var(--text-3);font-weight:600}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 12px;cursor:pointer;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:6px;transition:background .12s,border-color .12s}
+.btn:hover{border-color:var(--blue-line);background:var(--blue-soft)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.btn.primary:hover{background:var(--blue-strong)}
+.btn.small{padding:3px 9px;font-size:12px}
+.btn.danger:hover{border-color:#f1c2bf;background:var(--bad-bg);color:var(--bad)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--text-3);flex:none}
+.dot.on{background:var(--good)}
+.datastat{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:6px 12px;background:#f7f9fc;white-space:nowrap;font-size:13px}
+.datastat b{color:var(--navy)}
+select,input[type=text],input[type=number]{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px;min-width:120px}
+select:focus,input:focus,.btn:focus-visible{outline:2px solid var(--blue-line);outline-offset:1px}
+input[type=file]{display:none}
+
+nav.tabs{display:flex;gap:2px;padding:0 22px;overflow-x:auto}
+nav.tabs button{border:0;background:none;padding:10px 16px;cursor:pointer;color:var(--text-2);font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
+nav.tabs button:hover{color:var(--navy)}
+nav.tabs button.active{color:var(--blue-strong);border-bottom-color:var(--blue)}
+
+main{max-width:1320px;margin:0 auto;padding:18px 22px 60px}
+.banner{border:1px solid #f3d29b;background:var(--warn-bg);color:#6b4200;border-radius:var(--radius);padding:10px 14px;margin-bottom:14px}
+.banner b{color:#5a3700}
+.banner ul{margin:6px 0 0;padding-left:20px}
+.banner.info{border-color:var(--blue-line);background:var(--blue-soft);color:var(--navy-2)}
+.banner .x{float:right;border:0;background:none;cursor:pointer;color:inherit;font-size:16px;line-height:1}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.card h2{font-size:15px;margin:0 0 12px;color:var(--navy);display:flex;align-items:center;gap:8px}
+.card h2 .sub{font-size:12px;color:var(--text-3);font-weight:500}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.g2,.g4{grid-template-columns:1fr}}
+.section{margin-top:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+.muted{color:var(--text-3)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;padding:5px 12px;cursor:pointer;color:var(--text-2)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--blue-soft);color:var(--blue-strong);font-weight:700}
+
+/* ---------- scoreboard ---------- */
+.score{display:grid;grid-template-columns:1.1fr 1fr 1fr 2.2fr;gap:0}
+@media(max-width:1100px){.score{grid-template-columns:1fr 1fr 1fr}.score .cell:last-child{grid-column:1/-1;border-left:0;padding-left:4px;margin-top:10px}}
+.score .cell{padding:4px 18px;border-left:1px solid var(--line-2)}
+.score .cell:first-child{border-left:0;padding-left:4px}
+.k{font-size:12px;color:var(--text-3);font-weight:600}
+.big{white-space:nowrap;font-size:30px;font-weight:800;color:var(--navy);line-height:1.2;letter-spacing:-.01em}
+.big small{font-size:14px;font-weight:600;color:var(--text-2);margin-left:2px}
+.recent{display:flex;flex-direction:column;gap:5px;margin-top:4px}
+.recent .r{display:flex;align-items:center;gap:8px;font-size:13px}
+.badge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+.badge.w{background:var(--blue-soft);color:var(--blue-strong);border-color:var(--blue-line)}
+.badge.l{background:#f1f3f6;color:var(--text-2);border-color:var(--line)}
+.badge.ab{background:#f4f0fb;color:#5b3fa0;border-color:#e3dbf4}
+.badge.ok{background:var(--good-bg);color:var(--good)}
+.badge.ng{background:var(--warn-bg);color:var(--warn)}
+.badge.kind{background:#f1f3f6;color:var(--text-2)}
+
+/* ---------- play panels / KPI ---------- */
+.panel h3{margin:0 0 4px;font-size:15px;color:var(--navy);display:flex;align-items:center;gap:8px}
+.panel h3 .link{margin-left:auto;font-size:12px;color:var(--blue-strong);cursor:pointer;font-weight:600;background:none;border:0}
+.panel.has-ng{border-top:3px solid var(--bad)}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:var(--good-bg);color:var(--good)}
+.pill.ng{background:var(--bad);color:#fff}
+.pill.none{background:#f1f3f6;color:var(--text-2)}
+.stamp{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:800;padding:2px 9px;border-radius:6px;color:#fff;white-space:nowrap;letter-spacing:.02em}
+.stamp.ok{background:var(--good)}
+.stamp.ng{background:var(--bad)}
+.stamp.none{background:#8a94a6}
+.kpi{border:1px solid var(--line);border-left:5px solid var(--line);border-radius:8px;padding:10px 12px 6px;margin-top:10px;background:var(--surface)}
+.kpi.st-ok{border-left-color:var(--good)}
+.kpi.st-ng{border-color:#f0c4c0;border-left-color:var(--bad);background:#fff6f5}
+.kpi .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.kpi .name{font-weight:800;font-size:14px;color:var(--navy)}
+.kpi .scope{font-size:11px;color:var(--text-2);background:#f1f4f8;border-radius:4px;padding:0 6px}
+.unit-tag{font-size:11px;color:var(--blue-strong);background:var(--blue-soft);border-radius:4px;padding:0 6px;font-weight:600}
+.kpi .kv{display:grid;grid-template-columns:1.25fr 1.25fr 1fr 1fr;gap:4px 10px;margin:8px 0 2px}
+.kpi .kv .k{font-size:11px;color:var(--text-3);font-weight:600;white-space:nowrap}
+.kpi .kv .act{font-size:24px;font-weight:800;color:var(--navy);line-height:1.15;white-space:nowrap}
+.kpi.st-ng .kv .act{color:var(--bad)}
+.kpi .kv .v{font-size:14px;font-weight:700;line-height:1.95;white-space:nowrap}
+.kv .v.ng,.ktbl td.ng{color:var(--bad)}
+.kv .v.ok,.ktbl td.ok{color:var(--good)}
+.bar{position:relative;height:8px;background:var(--line-2);border-radius:4px;margin:6px 0 4px}
+.bar>i{display:block;height:100%;border-radius:4px;background:var(--blue)}
+.bar>i.ok{background:var(--good)}
+.bar>i.ng{background:var(--bad)}
+.bar>b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--navy);border-radius:1px}
+.kpi .ref{font-size:11px;color:var(--text-3);display:flex;gap:10px;flex-wrap:wrap}
+.spark{height:150px;position:relative;margin-top:4px}
+.empty{color:var(--text-3);font-size:13px;padding:6px 0}
+.kpibar .row{gap:10px 14px}
+.viewing{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line-2)}
+.vchip{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:#f7f9fc;color:var(--text-2)}
+.vchip.pl{border-color:var(--blue-line);background:var(--blue-soft);color:var(--blue-strong)}
+.vchip b{margin-left:4px}
+.kpi-group{display:flex;align-items:center;gap:8px;margin:14px 0 -2px;font-size:13px;font-weight:800;color:var(--navy)}
+.kpi-group:first-of-type{margin-top:8px}
+.kpi-group::before{content:"";width:4px;height:14px;border-radius:2px;background:var(--text-3)}
+.kpi-group.player::before{background:var(--blue)}
+.kpi-group span{font-size:11px;font-weight:600;color:var(--text-3)}
+.pmain{font-size:12px;color:var(--text-2);margin:6px 0 2px 12px;display:flex;gap:4px 6px;flex-wrap:wrap}
+.pmain b{color:var(--navy)}
+.kpi-group em{font-style:normal;font-size:12px;font-weight:500;color:var(--text-3);margin-left:auto}
+.kpibar .period{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.kpibar .period select{min-width:0;padding:4px 8px}
+.legend-note{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--text-2)}
+.legend-note i{display:inline-block;vertical-align:middle;margin-right:5px}
+.lg-line{width:18px;height:2px;background:#2f7fd6}
+.lg-dash{width:18px;border-top:2px dashed var(--navy)}
+.lg-ng{width:9px;height:9px;border-radius:50%;background:var(--bad)}
+.lg-shade{width:16px;height:11px;background:rgba(47,134,222,.14);border:1px solid rgba(47,134,222,.35)}
+
+/* ---------- indicator cards ---------- */
+.icards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.icard{border:1px solid var(--line);border-radius:var(--radius);padding:11px 13px;background:var(--surface)}
+.icard .n{font-size:12px;color:var(--text-2);font-weight:700;display:flex;gap:0 6px;align-items:baseline;flex-wrap:wrap}
+.icard .n .hint{white-space:nowrap;font-weight:500;font-size:11px}
+.icard .v{font-size:24px;font-weight:800;color:var(--navy);margin:2px 0}
+.icard .f{font-size:11px;color:var(--text-3)}
+.icard .v .unit{font-size:12px;font-weight:600;color:var(--text-2);margin-left:3px}
+.icard .kp{margin-top:8px;font-size:11px;display:flex;gap:4px 6px;align-items:center;flex-wrap:wrap;color:var(--text-2)}
+.icard.st-ng{border-left:4px solid var(--bad);background:#fff6f5}
+.icard.st-ok{border-left:4px solid var(--good)}
+.icard.custom{border-style:dashed}
+.chartbox{position:relative;height:300px}
+
+/* ---------- tables ---------- */
+.tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line-2);text-align:right;white-space:nowrap}
+th{background:#f7f9fc;color:var(--text-2);font-weight:700;font-size:12px;position:sticky;top:0;z-index:1}
+th.sort{cursor:pointer;user-select:none}
+th.sort:hover{color:var(--blue-strong)}
+td.l,th.l{text-align:left}
+tbody tr:hover td{background:#fafcff}
+tr.hl td{background:var(--blue-soft)!important}
+tfoot td{font-weight:700;background:#f7f9fc}
+.sym{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--text-3);font-size:11px}
+
+/* ---------- player filter dropdown ---------- */
+.dd{position:relative}
+.dd-panel{position:absolute;top:calc(100% + 6px);right:0;width:300px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:0 10px 30px rgba(12,31,56,.14);padding:10px;z-index:50;display:none}
+.dd.open .dd-panel{display:block}
+.dd-list{max-height:280px;overflow:auto;margin:8px 0;border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2);padding:4px 0}
+.dd-list label{display:flex;gap:8px;align-items:center;padding:4px 4px;border-radius:6px;cursor:pointer}
+.dd-list label:hover{background:var(--blue-soft)}
+.dd-list .pos{margin-left:auto;font-size:11px;color:var(--text-3)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--blue-line);background:var(--blue-soft);color:var(--blue-strong);border-radius:999px;padding:2px 10px;font-size:12px;cursor:pointer;font-weight:600}
+
+/* ---------- settings ---------- */
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;align-items:end}
+.form .ctrl select,.form .ctrl input{width:100%;min-width:0}
+.checks{display:flex;flex-wrap:wrap;gap:6px}
+.checks label{border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;display:flex;gap:6px;align-items:center;font-size:13px}
+.checks label:has(input:checked){border-color:var(--blue);background:var(--blue-soft);color:var(--blue-strong);font-weight:600}
+.preview{margin-top:12px;padding:12px 14px;border-radius:8px;background:#f7f9fc;border:1px solid var(--line)}
+.preview .fx{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--navy)}
+.hint{font-size:12px;color:var(--text-3)}
+
+/* ---------- 管理者タブ ---------- */
+.num-badge{width:26px;height:26px;border-radius:50%;background:var(--blue-soft);color:var(--blue-strong);display:inline-grid;place-items:center;font-weight:800;font-size:13px;flex:none}
+.adesc{color:var(--text-2);font-size:13px;margin:-4px 0 12px 34px}
+.pick{display:flex;align-items:center;gap:12px;margin-left:34px;flex-wrap:wrap}
+.astate{display:flex;align-items:center;gap:8px;font-size:13px}
+.astate b{color:var(--navy)}
+.btn.big{font-size:16px;padding:11px 26px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.aprog{font-size:13px;color:var(--blue-strong);font-weight:600}
+.msg{border-radius:var(--radius);padding:12px 16px;margin-bottom:14px;font-size:13px}
+.msg.err{background:var(--bad-bg);color:#7a1d17;border:1px solid #f1c2bf}
+.msg.warn{background:var(--warn-bg);color:#6b4200;border:1px solid #f3d29b}
+.msg.ok{background:var(--good-bg);color:#14532d;border:1px solid #bfe3cc}
+.msg ul{margin:6px 0 0;padding-left:20px}
+.akv{display:grid;grid-template-columns:140px 1fr;gap:6px 14px;font-size:13px;margin:4px 0 0}
+.akv dt{color:var(--text-3);font-weight:600}
+.akv dd{margin:0}
+
+/* ---------- empty state ---------- */
+.welcome{max-width:760px;margin:40px auto;text-align:left}
+.welcome h2{font-size:20px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:16px 0}
+.steps li{counter-increment:s;position:relative;padding:10px 0 10px 44px;border-bottom:1px solid var(--line-2)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:9px;width:28px;height:28px;border-radius:50%;background:var(--blue-soft);color:var(--blue-strong);font-weight:800;display:grid;place-items:center}
+code{background:#f1f4f8;border-radius:4px;padding:1px 5px;font-size:12px}
+
+/* ---------- プレー映像 ---------- */
+.vlayout.video{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
+#vidStage{position:sticky;top:calc(var(--hdr,110px) + 12px);z-index:5}
+.ytbox{position:relative;aspect-ratio:16/9;background:#0c1f38;border-radius:8px;overflow:hidden}
+#ytPlayer{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ytmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:18px 22px;color:#e8f2fc;font-size:13px;line-height:1.75;background:rgba(12,31,56,.94)}
+.ytmsg a,.ytmsg .ytl{color:#9fd0ff}
+.vnow{margin-top:10px;min-height:44px}
+.vnow-main{font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.vctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.vctl label{display:flex;gap:6px;align-items:center;font-size:13px;margin-left:auto;cursor:pointer}
+.vfilters{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.vfilters select{min-width:0;max-width:100%}
+.echips{display:flex;gap:6px;flex-wrap:wrap}
+.echip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 11px;cursor:pointer;font-size:12px;color:var(--text-2)}
+.echip.on{border-color:var(--blue);background:var(--blue-soft);color:var(--blue-strong);font-weight:700}
+.vcount{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0 0;font-size:13px}
+.vlist{margin-top:10px;border:1px solid var(--line);border-radius:8px;max-height:640px;overflow:auto}
+.vrow{display:flex;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line-2);cursor:pointer}
+.vrow:last-child{border-bottom:0}
+.vrow:hover{background:#fafcff}
+.vrow.cur{background:var(--blue-soft);box-shadow:inset 3px 0 0 var(--blue)}
+.vrow.off{cursor:default;opacity:.7}
+.vrow.skipped .vbody{opacity:.45;text-decoration:line-through}
+.vplay{width:16px;color:var(--blue-strong);font-size:12px;flex:none;text-align:center}
+.vbody{flex:1;min-width:0}
+.vmain{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.vsub{font-size:12px;color:var(--text-3);margin-top:1px}
+.vact{display:flex;gap:6px;align-items:center;flex:none}
+.veff{font-size:12px;font-weight:700;border-radius:4px;padding:0 7px;background:#f1f4f8;color:var(--text-2);white-space:nowrap}
+.veff.e-0,.veff.e-1{background:#dcebfa;color:#17406e}
+.veff.e-4,.veff.e-5{background:var(--bad-bg);color:var(--bad)}
+.btn.ghost{border-color:transparent;color:var(--text-3)}
+.btn.ghost:hover{color:var(--text)}
+.ytl{color:var(--blue-strong);font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap}
+.ytl:hover{text-decoration:underline}
+.vlink{border:0;background:none;padding:0;color:var(--blue-strong);font:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.vlink:hover{color:var(--navy)}
+@media(max-width:900px){ .vlayout.video{grid-template-columns:1fr} }
+@media(max-width:760px){
+  header.app{position:static}
+  main{padding:12px 12px 60px}
+  .hrow{padding:8px 12px;gap:8px}
+  nav.tabs{padding:0 6px}
+  nav.tabs button{padding:9px 11px}
+  .brand small{display:none}
+  .ctrls{gap:8px}
+  .ctrl select{min-width:0}
+  #vidStage{top:0;margin:0 -12px;border-radius:0;border-left:0;border-right:0;padding:8px 10px 10px;box-shadow:0 4px 12px rgba(12,31,56,.12)}
+  .vnow{min-height:0}
+  .vctl{gap:5px;flex-wrap:nowrap}
+  .vctl .btn{padding:5px 9px;font-size:13px}
+  .vctl .lg{display:none}
+  .vctl label{font-size:12px;gap:4px;white-space:nowrap}
+  .vnow-main{font-size:14px}
+  .vlist{max-height:none}
+}
+
+/* ---------- 管理者タブ：試合リスト ---------- */
+.ltbl input[type=text]{min-width:0;width:100%}
+.ltbl td{vertical-align:middle}
+.ltbl td:nth-child(6){min-width:140px}
+.ltbl tr.new td{background:#f6fbff}
+.ytin{display:flex;gap:6px;align-items:center;min-width:280px}
+.ytst{font-weight:800;width:16px;text-align:center;flex:none}
+.ytst.ok{color:var(--good)} .ytst.ng{color:var(--bad)} .ytst.none{color:var(--text-3)}
+select.unset{border-color:#f3d29b;background:var(--warn-bg)}
+.badge.new{background:var(--blue);color:#fff}
+.badge.okb{background:var(--good-bg);color:var(--good)}
+.lsum{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:13px}
+tr.adetail td{background:#fffaf2;white-space:normal;text-align:left}
+ul.alerts{margin:0;padding-left:18px;font-size:13px}
+ul.alerts li{padding:2px 0}
+ul.alerts .where{display:inline-block;min-width:118px;color:var(--text-2);font-weight:600}
+.btn.small.on{background:var(--warn-bg);border-color:#f3d29b}
+</style>
+</head>
+<body>
+<header class="app">
+  <div class="brandbar"></div>
+  <div class="hrow">
+    <div class="brand">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#5aa9ee" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3c-2 4-2 10 3 15M3.5 9.5c4-1 10 0 14.5 5M8 20.5c1-4 4.5-8.5 12.5-9.5"/></svg></div>
+      <div><h1>バレーボール部 データ分析</h1><small>VolleyStation（.vsm）の振り返り</small></div>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl"><label>データ</label>
+        <div class="datastat" id="dataStat"><span class="dot" id="dotData"></span><span id="lblData">未登録</span></div></div>
+      <div class="ctrl"><label>チーム</label><select id="selTeam"></select></div>
+      <div class="ctrl"><label>試合区分</label><select id="selKind"></select></div>
+      <div class="ctrl"><label>選手フィルタ</label>
+        <div class="dd" id="ddPlayers">
+          <button class="btn" id="btnPlayers">全員</button>
+          <div class="dd-panel" id="ddPanel"></div>
+        </div></div>
+      <div class="ctrl" id="ctrlPlayer" style="display:none"><label>選手</label><select id="selPlayer"></select></div>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main>
+  <div id="banners"></div>
+  <div class="vlayout" id="vlayout">
+    <div id="vidStage" class="card" hidden>
+      <div class="ytbox"><div id="ytPlayer"></div><div class="ytmsg" id="ytMsg" hidden></div></div>
+      <div class="vnow" id="vidNow"></div>
+      <div class="vctl">
+        <button class="btn" data-vact="prev">◀ 前</button>
+        <button class="btn" data-vact="replay">もう一度</button>
+        <button class="btn primary" data-vact="next">次 ▶</button>
+        <button class="btn" data-vact="skip"><span class="lg">このプレーを</span>飛ばす</button>
+        <label><input type="checkbox" id="vAuto" checked>続けて再生</label>
+      </div>
+    </div>
+    <div id="page"></div>
+  </div>
+</main>
+
+<!-- ===================== 「管理者」タブが書き込むデータ（手で編集しないでください） ===================== -->
+<script id="vsa-data" type="application/json">{"version":2,"meta":{"updatedAt":1797002007630,"matchFolder":"試合データ","fileCount":3,"matchCount":3,"skipped":0},"list":[{"file":"2025-05-18_同志社-京産.vsm","kind":"練習試合","youtube":"","memo":""},{"file":"2025-10-26_同志社-桃院.vsm","kind":"公式戦","youtube":"https://youtu.be/A92lHmxzOlg?si=3OWx8WyXbtBBYOW8","memo":""},{"file":"2026-03-05_同志社-A.vsm","kind":"練習試合","youtube":"","memo":""}],"matches":[{"id":"2025-05-18_同志社-京産.vsm","file":"2025-05-18_同志社-京産.vsm","date":"2025-05-18","t1":"同志社大学","t2":"京都産業大学","isAB":false,"sets1":2,"sets2":3,"setScores":[[15,25],[25,14],[14,25],[25,20],[10,15]],"roster":{"1":{"1":["森川 祐督",3],"2":["古城 武紀",3],"3":["小笠原 大知",1],"4":["澤口 恭士郎",2],"5":["金谷 将輝",4],"6":["小池 翔瑛",1],"7":["伊藤 湧希空",3],"8":["高津 壮吾",2],"9":["仲佐 蓮士",0],"10":["倉地 隆之介",3],"11":["崎山 翔生",2],"12":["小田 歩",4],"13":["中田 翔大",1],"14":["森川 知輝",1],"15":["本 将也",1],"16":["中野 遥哉",4],"17":["大西 風弥",3],"18":["脇本 琉成",1],"19":["池田 耕大",1],"20":["吉田 海斗",0],"21":["花岡 俊輔",0],"22":["岸田 英佑",1],"23":["天野 陽翔",1],"24":["小木曾 航生",1]},"2":{"1":["長井 康祐",1],"2":["樋口 卓朗",4],"3":["隈部 隼平",0],"4":["安田 翔",1],"5":["岩井 礼",3],"6":["成相 悠真",2],"7":["藤澤 遼河",2],"8":["木村 源太",4],"9":["林 義之",0],"10":["濱端 脩吾",3],"11":["鯛取 渉",4],"12":["中川 響介",3],"13":["中島 碧人",1],"14":["佐々木 達郎",1],"15":["岡本 悠翔",1],"16":["日髙 駿",0],"17":["山下 航平",0],"18":["河井 琢真",1],"19":["佐藤 拓磨",3],"20":["藤田 基暉",4],"21":["森 崇裕",3],"22":["岸川 岳人",4],"23":["中馬 聡太",2],"24":["南方 天飛",1],"25":["板垣 宏治",3],"26":["安田 登真",4],"27":["上田 晴雅",0],"28":["岸岡 脩人",2],"29":["久保 隆斗",1],"31":["遠藤 嵩大",0],"32":["寒川 将斗",0]}},"dummy":{"1":false,"2":false},"libero":{"1":[14,20],"2":[3,16]},"played":{"1":[1,3,8,9,11,12,13,17,18,19,20],"2":[2,8,10,11,12,14,16,19,22,23,24,28,29]},"plays":[[1,0,0,1,12,"S","-",1330],[1,0,0,2,29,"R","+",1352],[1,0,0,2,14,"A","/",1375],[1,0,0,1,11,"B","#",1398],[1,1,0,1,12,"S","-",1491],[1,1,0,2,16,"R","#",1508],[1,1,0,2,28,"A","#",1530],[1,1,1,2,8,"S","-",1690],[1,1,1,1,11,"R","+",1706],[1,1,1,2,10,"A","=",1795],[1,2,1,1,13,"S","=",1912],[1,2,2,2,14,"S","#",2048],[1,2,2,1,12,"R","=",2073],[1,2,3,2,14,"S","-",2251],[1,2,3,1,20,"R","+",2264],[1,2,3,1,19,"A","#",2297],[1,2,3,2,10,"B","=",2311],[1,3,3,1,1,"S","#",2451],[1,3,3,2,16,"R","=",2471],[1,4,3,1,1,"S","-",2637],[1,4,3,2,29,"R","+",2646],[1,4,3,2,29,"A","-",2671],[1,4,3,1,19,"A","=",2709],[1,4,4,2,10,"S","-",2908],[1,4,4,1,19,"R","+",2908],[1,4,4,1,11,"A","-",2947],[1,4,4,2,28,"A","-",2985],[1,4,4,1,17,"A","-",3003],[1,4,4,2,10,"A","-",3040],[1,4,4,1,19,"A","=",3066],[1,4,5,2,10,"S","-",3295],[1,4,5,1,20,"R","#",3309],[1,4,5,1,17,"A","-",3332],[1,4,5,2,29,"A","#",3379],[1,4,5,1,11,"B","=",3401],[1,4,6,2,10,"S","-",3505],[1,4,6,1,19,"R","+",3522],[1,4,6,1,17,"A","#",3550],[1,5,6,1,11,"S","=",3695],[1,5,7,2,28,"S","-",3839],[1,5,7,1,20,"R","+",3858],[1,5,7,1,17,"A","-",3879],[1,5,7,2,14,"A","-",3924],[1,5,7,1,19,"A","-",3951],[1,5,7,2,29,"A","#",3978],[1,5,8,2,28,"S","-",4160],[1,5,8,1,19,"R","+",4179],[1,5,8,1,19,"A","#",4206],[1,6,8,1,19,"S","-",4374],[1,6,8,2,14,"R","#",4396],[1,6,8,2,28,"A","-",4423],[1,6,8,1,19,"A","=",4462],[1,6,9,2,29,"S","#",4690],[1,6,9,1,13,"R","=",4706],[1,6,10,2,29,"S","-",5246],[1,6,10,1,20,"R","#",5260],[1,6,10,1,12,"A","#",5302],[1,7,10,1,17,"S","=",5461],[1,7,11,2,19,"S","=",5632],[1,8,11,1,12,"S","-",5783],[1,8,11,2,29,"R","#",5806],[1,8,11,2,10,"A","#",5827],[1,8,12,2,8,"S","-",5989],[1,8,12,1,11,"R","#",6003],[1,8,12,1,1,"A","!",6030],[1,8,12,2,10,"B","!",6035],[1,8,12,1,13,"A","/",6055],[1,8,12,2,10,"B","#",6069],[1,8,13,2,8,"S","+",6234],[1,8,13,1,11,"R","-",6241],[1,8,13,1,13,"A","!",6278],[1,8,13,2,28,"B","!",6317],[1,8,13,1,13,"A","=",6364],[1,8,14,2,8,"S","#",6973],[1,8,14,1,11,"R","=",6990],[1,8,15,2,8,"S","-",7144],[1,8,15,1,12,"R","+",7168],[1,8,15,1,13,"A","-",7196],[1,8,15,2,14,"A","-",7250],[1,8,15,1,19,"A","-",7287],[1,8,15,2,28,"A","#",7359],[1,8,16,2,8,"S","-",7822],[1,8,16,1,20,"R","+",7838],[1,8,16,1,1,"A","#",7865],[1,8,16,2,10,"B","=",7883],[1,9,16,1,13,"S","-",8052],[1,9,16,2,14,"R","+",8074],[1,9,16,2,14,"A","#",8098],[1,9,16,1,11,"B","=",8123],[1,9,17,2,14,"S","-",8329],[1,9,17,1,20,"R","#",8342],[1,9,17,1,1,"A","!",8379],[1,9,17,2,10,"B","!",8379],[1,9,17,1,19,"A","-",8411],[1,9,17,2,10,"A","#",8433],[1,9,18,2,14,"S","=",8608],[1,10,18,1,18,"S","-",8920],[1,10,18,2,29,"R","+",8952],[1,10,18,2,29,"A","#",8984],[1,10,19,2,12,"S","=",9299],[1,11,19,1,11,"S","-",9465],[1,11,19,2,14,"R","+",9486],[1,11,19,2,19,"A","!",9511],[1,11,19,1,17,"B","!",9519],[1,11,19,2,28,"A","!",9556],[1,11,19,1,19,"B","!",9588],[1,11,19,2,29,"A","=",9634],[1,12,19,1,11,"S","+",9747],[1,12,19,2,19,"R","-",9774],[1,12,19,2,29,"A","-",9807],[1,12,19,1,19,"A","#",9872],[1,13,19,1,11,"S","=",10026],[1,13,20,2,28,"S","+",10145],[1,13,20,1,20,"R","-",10163],[1,13,20,1,19,"A","-",10188],[1,13,20,2,29,"A","=",10224],[1,14,20,1,19,"S","-",10416],[1,14,20,2,14,"R","+",10433],[1,14,20,2,19,"A","#",10490],[1,14,21,2,29,"S","+",10601],[1,14,21,1,20,"R","-",10617],[1,14,21,1,13,"A","-",10646],[1,14,21,2,14,"A","-",10674],[1,14,22,2,29,"S","/",10836],[1,14,22,1,11,"R","/",10845],[1,14,22,2,14,"A","-",10895],[1,14,22,1,13,"A","!",10916],[1,14,22,2,8,"B","!",10934],[1,14,22,1,17,"A","#",10953],[1,15,22,1,3,"S","-",11233],[1,15,22,2,16,"R","+",11252],[1,15,22,2,19,"A","-",11300],[1,15,22,1,13,"A","-",11314],[1,15,22,2,19,"A","-",11358],[1,15,22,1,13,"A","/",11370],[1,15,22,2,19,"B","#",11408],[1,15,23,2,24,"S","#",11663],[1,15,24,2,24,"S","-",11835],[1,15,24,1,20,"R","+",11848],[1,15,24,1,13,"A","/",11875],[1,15,24,2,12,"B","#",11904],[2,0,0,2,8,"S","-",14274],[2,0,0,1,20,"R","+",14296],[2,0,0,1,11,"A","-",14330],[2,0,0,2,14,"A","#",14377],[2,0,0,1,1,"B","=",14389],[2,0,1,2,8,"S","=",14541],[2,1,1,1,13,"S","+",14705],[2,1,1,2,29,"R","-",14717],[2,1,1,2,28,"A","/",14746],[2,1,1,1,1,"B","#",14772],[2,2,1,1,13,"S","#",14910],[2,2,1,2,28,"R","=",14923],[2,3,1,1,13,"S","-",15084],[2,3,1,2,29,"R","#",15095],[2,3,1,2,28,"A","#",15122],[2,3,2,2,14,"S","=",15320],[2,4,2,1,1,"S","-",15490],[2,4,2,2,29,"R","+",15502],[2,4,2,2,29,"A","#",15553],[2,4,3,2,10,"S","-",15723],[2,4,3,1,20,"R","#",15744],[2,4,3,1,19,"A","#",15817],[2,5,3,1,11,"S","-",15917],[2,5,3,2,14,"R","+",15950],[2,5,3,2,28,"A","#",15981],[2,5,4,2,28,"S","-",16097],[2,5,4,1,20,"R","#",16127],[2,5,4,1,17,"A","/",16159],[2,5,4,2,19,"B","#",16184],[2,5,5,2,28,"S","-",16317],[2,5,5,1,19,"R","+",16336],[2,5,5,1,17,"A","#",16354],[2,6,5,1,19,"S","-",16538],[2,6,5,2,14,"R","#",16548],[2,6,5,2,28,"A","=",16572],[2,7,5,1,19,"S","+",16758],[2,7,5,2,29,"R","-",16776],[2,7,5,2,19,"A","-",16821],[2,7,5,1,17,"A","#",16884],[2,8,5,1,19,"S","-",17033],[2,8,5,2,29,"R","#",17056],[2,8,5,2,29,"A","=",17082],[2,9,5,1,19,"S","-",17268],[2,9,5,2,14,"R","#",17282],[2,9,5,2,19,"A","=",17335],[2,10,5,1,19,"S","#",17988],[2,11,5,1,19,"S","#",18203],[2,12,5,1,19,"S","-",18400],[2,12,5,2,14,"R","+",18418],[2,12,5,2,29,"A","-",18443],[2,12,5,1,17,"A","-",18480],[2,12,5,2,14,"A","=",18522],[2,13,5,1,19,"S","-",19217],[2,13,5,2,29,"R","#",19234],[2,13,5,2,28,"A","#",19256],[2,13,6,2,29,"S","-",19408],[2,13,6,1,20,"R","#",19422],[2,13,6,1,17,"A","#",19439],[2,14,6,1,17,"S","=",19604],[2,14,7,2,19,"S","-",19786],[2,14,7,1,11,"R","#",19810],[2,14,7,1,13,"A","-",19835],[2,14,7,2,14,"A","/",19876],[2,14,7,1,12,"B","#",19889],[2,15,7,1,12,"S","-",20076],[2,15,7,2,16,"R","#",20087],[2,15,7,2,10,"A","#",20107],[2,15,7,1,13,"B","=",20124],[2,15,8,2,8,"S","=",20273],[2,16,8,1,13,"S","-",20412],[2,16,8,2,16,"R","#",20428],[2,16,8,2,14,"A","#",20450],[2,16,9,2,14,"S","=",20850],[2,17,9,1,18,"S","=",21030],[2,17,10,2,12,"S","-",21337],[2,17,10,1,20,"R","+",21354],[2,17,10,1,11,"A","#",21393],[2,18,10,1,11,"S","-",21532],[2,18,10,2,29,"R","#",21545],[2,18,10,2,19,"A","=",21569],[2,19,10,1,11,"S","=",21707],[2,19,11,2,2,"S","-",22067],[2,19,11,1,19,"R","#",22080],[2,19,11,1,19,"A","#",22098],[2,20,11,1,19,"S","-",22404],[2,20,11,2,29,"R","+",22424],[2,20,11,2,23,"A","=",22467],[2,21,11,1,19,"S","=",22689],[2,21,12,2,29,"S","-",22846],[2,21,12,1,20,"R","+",22858],[2,21,12,1,13,"A","#",22892],[2,21,12,2,19,"B","=",22892],[2,22,12,1,3,"S","#",23433],[2,23,12,1,3,"S","=",23757],[2,23,13,2,19,"S","=",23841],[2,24,13,1,12,"S","=",23872],[2,24,14,1,8,"S","-",24151],[2,24,14,2,11,"R","+",24173],[2,24,14,1,13,"A","-",24199],[3,0,0,1,12,"S","-",26353],[3,0,0,2,16,"R","#",26366],[3,0,0,2,14,"A","#",26403],[3,0,1,2,8,"S","-",26566],[3,0,1,1,11,"R","#",26595],[3,0,1,1,1,"A","!",26625],[3,0,1,2,10,"B","!",26616],[3,0,1,1,13,"A","!",26644],[3,0,1,2,10,"B","!",26673],[3,0,1,1,11,"A","-",26677],[3,0,1,1,1,"A","#",26773],[3,1,1,1,13,"S","-",26998],[3,1,1,2,29,"R","+",27034],[3,1,1,2,14,"A","-",27043],[3,1,2,2,14,"S","-",27251],[3,1,2,1,20,"R","#",27276],[3,1,2,1,1,"A","#",27286],[3,2,2,1,1,"S","=",27467],[3,2,3,2,10,"S","-",27612],[3,2,3,1,20,"R","#",27621],[3,2,3,1,11,"A","-",27648],[3,2,3,2,29,"A","-",27686],[3,2,3,1,19,"A","#",27722],[3,3,3,1,11,"S","-",27874],[3,3,3,2,29,"R","#",27900],[3,3,3,2,29,"A","#",27906],[3,3,3,1,12,"B","=",27934],[3,3,4,2,28,"S","-",28056],[3,3,4,1,20,"R","+",28088],[3,3,4,1,19,"A","=",28094],[3,3,5,2,28,"S","-",28238],[3,3,5,1,19,"R","+",28241],[3,3,5,2,29,"A","#",28285],[3,4,5,1,19,"S","=",28542],[3,4,6,2,29,"S","-",28692],[3,4,6,1,20,"R","+",28703],[3,4,6,1,17,"A","-",28711],[3,4,6,2,29,"A","#",28746],[3,4,6,1,17,"B","=",28746],[3,4,7,2,29,"S","+",28938],[3,4,7,1,13,"R","-",28948],[3,4,7,1,19,"A","=",29094],[3,4,8,2,29,"S","+",29533],[3,4,8,1,11,"R","-",29531],[3,4,8,2,29,"A","#",29598],[3,4,9,2,29,"S","-",29744],[3,4,9,1,20,"R","#",29775],[3,4,9,1,13,"A","#",29792],[3,5,9,1,17,"S","-",29992],[3,5,9,2,28,"R","#",29992],[3,5,9,2,19,"A","!",30037],[3,5,9,1,13,"B","!",30051],[3,5,9,2,14,"A","-",30075],[3,5,9,1,1,"A","=",30222],[3,5,10,2,19,"S","=",30312],[3,6,10,1,12,"S","-",30496],[3,6,10,2,14,"R","#",30496],[3,6,10,2,28,"A","-",30539],[3,6,10,1,13,"A","-",30567],[3,7,10,1,12,"S","+",30820],[3,7,10,2,14,"R","-",30818],[3,7,10,2,14,"A","-",30852],[3,7,10,2,29,"A","#",30931],[3,7,11,2,8,"S","-",31112],[3,7,11,1,11,"R","+",31121],[3,7,12,2,8,"S","-",31273],[3,7,12,1,11,"R","#",31291],[3,7,12,1,13,"A","#",31296],[3,7,12,2,10,"B","=",31324],[3,8,12,1,13,"S","-",31475],[3,8,12,2,29,"R","#",31482],[3,8,12,2,28,"A","#",31527],[3,8,13,2,14,"S","-",31692],[3,8,13,1,11,"R","+",31708],[3,8,13,1,19,"A","-",31739],[3,8,13,2,29,"A","-",31798],[3,8,13,2,29,"A","=",31861],[3,9,13,1,1,"S","-",32112],[3,9,13,2,29,"R","#",32133],[3,9,13,2,10,"A","#",32145],[3,9,14,2,12,"S","-",32406],[3,9,14,1,11,"R","#",32417],[3,9,14,1,11,"A","/",32441],[3,9,14,2,19,"B","#",32445],[3,9,15,2,12,"S","=",33084],[3,10,15,1,11,"S","/",33252],[3,10,15,2,14,"R","/",33265],[3,10,15,1,19,"A","#",33285],[3,11,15,1,11,"S","-",33420],[3,11,15,2,29,"R","#",33425],[3,11,15,2,29,"A","#",33471],[3,11,16,2,28,"S","-",33588],[3,11,16,1,19,"R","+",33608],[3,11,16,1,12,"A","!",33637],[3,11,16,2,19,"B","!",33635],[3,11,16,1,19,"A","-",33674],[3,11,16,2,29,"A","=",33703],[3,12,16,1,19,"S","-",33896],[3,12,16,2,29,"R","+",33909],[3,12,16,2,19,"A","#",33945],[3,12,16,1,17,"B","=",34035],[3,12,17,2,29,"S","+",34065],[3,12,17,1,20,"R","-",34086],[3,12,17,1,13,"A","-",34119],[3,12,17,2,14,"A","#",34180],[3,12,18,2,29,"S","-",34309],[3,12,18,1,20,"R","#",34328],[3,12,18,1,19,"A","-",34345],[3,12,18,2,14,"A","/",34368],[3,12,18,1,12,"B","#",34470],[3,13,18,1,18,"S","=",34724],[3,13,19,2,24,"S","+",35077],[3,13,19,1,13,"R","-",35101],[3,13,19,1,19,"A","/",35126],[3,13,19,2,12,"B","#",35230],[3,13,20,2,24,"S","+",35291],[3,13,20,1,20,"R","-",35295],[3,13,21,2,24,"S","-",35534],[3,13,21,1,11,"R","#",35558],[3,13,21,1,1,"A","=",35598],[3,13,22,2,24,"S","-",35707],[3,13,22,1,11,"R","+",35729],[3,13,23,2,24,"S","=",35888],[3,14,23,1,12,"S","-",36068],[3,14,23,2,14,"R","#",36096],[3,14,23,2,12,"A","#",36115],[3,14,23,1,13,"B","/",36126],[3,14,24,2,8,"S","-",36272],[3,14,24,1,11,"R","#",36276],[3,14,24,1,13,"A","/",36317],[3,14,24,2,28,"B","#",36358],[4,0,0,2,8,"S","-",38461],[4,0,0,1,11,"R","#",38459],[4,0,0,1,11,"A","#",38484],[4,1,0,1,13,"S","#",38632],[4,1,0,2,10,"R","=",38699],[4,2,0,1,13,"S","-",38823],[4,2,0,2,29,"R","#",38843],[4,2,0,2,28,"A","-",38876],[4,2,1,2,14,"S","-",39057],[4,2,1,1,20,"R","#",39083],[4,2,1,1,11,"A","#",39115],[4,3,1,1,1,"S","-",39309],[4,3,1,2,10,"R","+",39336],[4,3,1,2,29,"A","#",39365],[4,3,1,1,17,"B","=",39383],[4,3,2,2,10,"S","-",39486],[4,3,2,1,20,"R","#",39510],[4,3,2,1,19,"A","!",39531],[4,3,2,2,28,"B","!",39566],[4,3,2,1,11,"A","-",39582],[4,3,2,2,29,"A","!",39596],[4,3,2,1,17,"B","!",39636],[4,3,2,2,29,"A","#",39647],[4,3,2,1,17,"B","=",39681],[4,3,3,2,10,"S","-",39797],[4,3,3,1,19,"R","#",39815],[4,3,3,1,17,"A","#",39837],[4,4,3,1,11,"S","=",40002],[4,4,4,2,28,"S","-",40108],[4,4,4,1,19,"R","#",40118],[4,4,4,1,17,"A","=",40156],[4,4,5,2,28,"S","-",40259],[4,4,5,1,20,"R","+",40263],[4,4,5,1,17,"A","#",40308],[4,4,5,2,28,"B","=",40384],[4,5,5,1,19,"S","-",40469],[4,5,5,2,29,"R","#",40487],[4,5,5,2,19,"A","!",40505],[4,5,5,1,13,"B","!",40551],[4,5,5,2,29,"A","-",40557],[4,5,5,1,17,"A","#",40591],[4,6,5,1,19,"S","-",40767],[4,6,5,2,14,"R","#",40790],[4,6,5,2,29,"A","#",40800],[4,6,6,2,29,"S","#",41061],[4,6,7,2,29,"S","+",41193],[4,6,7,1,20,"R","-",41225],[4,6,7,1,19,"A","=",41249],[4,6,8,2,29,"S","+",41374],[4,6,8,1,13,"R","-",41396],[4,6,8,1,13,"A","+",41397],[4,6,8,1,17,"A","#",41545],[4,7,8,1,17,"S","#",41807],[4,7,8,2,28,"R","=",41818],[4,8,8,1,17,"S","-",41947],[4,8,8,2,28,"R","+",41968],[4,8,8,2,14,"A","-",41990],[4,8,9,2,19,"S","-",42332],[4,8,9,1,11,"R","+",42360],[4,8,9,1,1,"A","#",42374],[4,9,9,1,12,"S","-",42652],[4,9,9,2,29,"R","#",42658],[4,9,9,2,14,"A","#",42684],[4,9,10,2,8,"S","=",42934],[4,10,10,1,13,"S","+",43085],[4,10,10,2,29,"R","-",43083],[4,10,10,2,14,"A","#",43138],[4,10,10,1,1,"B","=",43193],[4,10,11,2,14,"S","=",43374],[4,11,11,1,1,"S","-",43502],[4,11,11,2,14,"R","#",43517],[4,11,11,2,28,"A","!",43560],[4,11,11,1,19,"B","!",43578],[4,11,11,2,29,"A","=",43612],[4,12,11,1,1,"S","-",43878],[4,12,11,2,16,"R","+",43902],[4,12,11,2,28,"A","#",43919],[4,12,12,2,12,"S","=",44192],[4,13,12,1,11,"S","-",44312],[4,13,12,2,29,"R","+",44349],[4,13,12,2,29,"A","-",44367],[4,13,12,1,17,"A","#",44405],[4,14,12,1,11,"S","-",44545],[4,14,12,2,29,"R","#",44553],[4,14,12,2,29,"A","#",44570],[4,14,13,2,28,"S","-",44784],[4,14,13,1,20,"R","#",44793],[4,14,13,1,17,"A","#",44826],[4,14,13,2,29,"B","=",44883],[4,15,13,1,19,"S","#",45001],[4,15,13,2,14,"R","=",45032],[4,16,13,1,19,"S","/",45727],[4,16,13,2,16,"R","/",45756],[4,16,13,1,19,"A","#",45806],[4,17,13,1,19,"S","#",46139],[4,17,13,2,14,"R","=",46141],[4,18,13,1,19,"S","-",46264],[4,18,13,2,16,"R","#",46294],[4,18,13,2,29,"A","#",46313],[4,18,14,2,29,"S","-",46443],[4,18,14,1,20,"R","+",46465],[4,18,14,1,13,"A","#",46499],[4,19,14,1,18,"S","-",46804],[4,19,14,2,16,"R","+",46820],[4,19,14,2,29,"A","#",46836],[4,19,15,2,24,"S","=",47193],[4,20,15,1,12,"S","-",47405],[4,20,15,2,12,"R","+",47433],[4,20,15,2,12,"A","#",47461],[4,20,16,2,8,"S","-",47606],[4,20,16,1,11,"R","#",47607],[4,20,16,1,11,"A","-",47658],[4,20,16,2,14,"A","-",47677],[4,20,16,1,11,"A","+",47719],[4,20,16,1,13,"A","#",47766],[4,21,16,1,13,"S","-",48054],[4,21,16,2,29,"R","#",48064],[4,21,16,2,12,"A","#",48095],[4,21,17,2,14,"S","-",48329],[4,21,17,1,20,"R","#",48352],[4,21,17,1,1,"A","#",48391],[4,22,17,1,3,"S","-",48690],[4,22,17,2,12,"R","+",48700],[4,22,17,2,12,"A","!",48726],[4,22,17,1,19,"B","!",48745],[4,22,17,2,29,"A","-",48748],[4,22,17,1,19,"A","=",48810],[4,22,18,2,12,"S","-",48995],[4,22,18,1,11,"R","#",49021],[4,22,18,1,17,"A","#",49042],[4,23,18,1,11,"S","=",49175],[4,23,19,2,22,"S","+",49419],[4,23,19,1,9,"R","-",49445],[4,23,19,1,19,"A","=",49466],[4,23,20,2,22,"S","-",49667],[4,23,20,1,20,"R","#",49680],[4,23,20,1,19,"A","#",49745],[4,24,20,1,19,"S","-",50122],[4,24,20,2,14,"R","#",50135],[4,24,20,2,29,"A","-",50157],[4,24,20,2,29,"A","-",50217],[4,24,20,1,17,"A","#",50282],[5,0,0,2,8,"S","-",52597],[5,0,0,1,19,"R","#",52609],[5,0,0,1,13,"A","-",52645],[5,0,0,2,14,"A","-",52667],[5,0,0,1,13,"A","-",52740],[5,0,0,2,14,"A","#",52773],[5,0,1,2,8,"S","-",52935],[5,0,1,1,11,"R","+",52962],[5,0,1,1,13,"A","-",52973],[5,0,1,2,28,"A","-",53021],[5,0,1,1,13,"A","#",53068],[5,0,1,2,28,"B","=",53177],[5,1,1,1,13,"S","+",53340],[5,1,1,2,29,"R","-",53341],[5,1,1,2,28,"A","=",53378],[5,2,1,1,13,"S","-",53576],[5,2,1,2,16,"R","+",53592],[5,2,1,2,10,"A","#",53628],[5,2,2,2,14,"S","-",53802],[5,2,2,1,19,"R","+",53820],[5,2,2,1,1,"A","#",53845],[5,3,2,1,1,"S","-",54056],[5,3,2,2,14,"R","+",54083],[5,3,2,2,29,"A","#",54113],[5,3,3,2,10,"S","-",54303],[5,3,3,1,20,"R","+",54323],[5,3,3,1,19,"A","#",54342],[5,4,3,1,11,"S","-",54505],[5,4,3,2,29,"R","+",54505],[5,4,3,2,29,"A","#",54591],[5,4,3,1,17,"B","=",54600],[5,4,4,2,28,"S","-",54835],[5,4,4,1,20,"R","+",54833],[5,4,4,1,19,"A","=",54899],[5,4,5,2,28,"S","-",54984],[5,4,5,1,20,"R","#",55016],[5,4,5,1,12,"A","-",55049],[5,4,5,2,19,"A","-",55067],[5,4,5,1,12,"A","=",55098],[5,4,6,2,28,"S","-",55709],[5,4,6,1,20,"R","+",55738],[5,4,6,1,17,"A","#",55764],[5,4,6,2,29,"B","=",55876],[5,5,6,1,19,"S","=",55941],[5,5,7,2,29,"S","-",56099],[5,5,7,1,20,"R","+",56099],[5,5,7,1,13,"A","/",56129],[5,5,7,2,8,"B","#",56161],[5,5,8,2,29,"S","-",56818],[5,5,8,1,11,"R","+",56817],[5,5,8,1,17,"A","-",56850],[5,5,8,2,29,"A","=",56890],[5,6,8,1,18,"S","=",57210],[5,6,9,2,12,"S","-",57628],[5,6,9,1,11,"R","+",57660],[5,6,9,1,13,"A","-",57687],[5,6,9,2,8,"A","#",57738],[5,6,9,1,13,"B","=",57809],[5,6,10,2,12,"S","-",58343],[5,6,10,1,11,"R","+",58351],[5,6,10,1,19,"A","#",58389],[5,6,10,2,10,"B","=",58402],[5,7,10,1,12,"S","-",58614],[5,7,10,2,14,"R","#",58635],[5,7,10,2,29,"A","#",58653],[5,7,11,2,8,"S","-",58842],[5,7,11,1,11,"R","#",58846],[5,7,11,1,11,"A","=",58882],[5,7,12,2,8,"S","-",59054],[5,7,12,1,11,"R","#",59065],[5,7,12,1,1,"A","#",59088],[5,7,12,2,14,"B","=",59096],[5,8,12,1,13,"S","-",59278],[5,8,12,2,14,"R","#",59304],[5,8,12,2,29,"A","-",59332],[5,8,12,1,19,"A","#",59374],[5,9,12,1,13,"S","-",59561],[5,9,12,2,14,"R","#",59574],[5,9,12,2,14,"A","#",59600],[5,9,13,2,14,"S","-",59857],[5,9,13,1,20,"R","#",59866],[5,9,13,1,11,"A","#",59878],[5,9,13,2,29,"B","=",59949],[5,10,13,1,3,"S","-",60163],[5,10,13,2,16,"R","#",60173],[5,10,13,2,29,"A","-",60200],[5,10,13,2,10,"A","#",60268],[5,10,14,2,12,"S","-",60555],[5,10,14,1,11,"R","+",60566],[5,10,14,1,19,"A","-",60589],[5,10,14,2,19,"A","#",60647]],"alerts":[{"type":"offcourt","set":2,"h":20,"a":11,"side":2,"num":23,"skill":"A","eff":"=","t":22467,"alt":null,"dummy":false},{"type":"offcourt","set":2,"h":24,"a":14,"side":1,"num":8,"skill":"S","eff":"-","t":24151,"alt":null,"dummy":false},{"type":"serve","set":2,"h":24,"a":14,"side":1,"num":8,"skill":"S","eff":"-","t":24151,"why":"turn"},{"type":"offcourt","set":2,"h":24,"a":14,"side":2,"num":11,"skill":"R","eff":"+","t":24173,"alt":null,"dummy":false},{"type":"team","set":4,"h":5,"a":5,"side":2,"num":19,"skill":"A","eff":"!","t":40505,"alt":{"side":1,"num":19}}],"videoFile":"20250518 同志社大学vs京都産業大学.mp4"},{"id":"2025-10-26_同志社-桃院.vsm","file":"2025-10-26_同志社-桃院.vsm","date":"2025-10-26","t1":"同志社大学","t2":"桃山学院大学","isAB":false,"sets1":2,"sets2":3,"setScores":[[25,19],[25,19],[20,25],[22,25],[8,15]],"roster":{"1":{"1":["森川 祐督",3],"2":["古城 武紀",3],"3":["小笠原 大知",1],"4":["澤口 恭士郎",2],"5":["金谷 将輝",4],"6":["小池 翔瑛",1],"7":["伊藤 湧希空",3],"8":["高津 壮吾",2],"9":["仲佐 蓮士",0],"10":["倉地 隆之介",3],"11":["崎山 翔生",2],"12":["小田 歩",4],"13":["中田 翔大",1],"14":["森川 知輝",1],"15":["本 将也",1],"16":["中野 遥哉",4],"17":["大西 風弥",3],"18":["脇本 琉成",1],"19":["池田 耕大",1],"20":["吉田 海斗",0],"21":["花岡 俊輔",0],"22":["小木曾 航生",1],"23":["天野 陽翔",1],"24":["岸田 英佑",1]},"2":{"1":["森 陸翔",1],"2":["花岡 椋太",4],"3":["山田 千紘",2],"4":["星原 優来",1],"5":["岩月 颯太",1],"6":["福田 駿太",1],"7":["赤澤 拓海",1],"8":["久保 亘輝",0],"9":["布田 郁人",1],"10":["廣瀬 大",4],"11":["山本 星太",1],"12":["萬浪 晶斗",4],"13":["松尾 洸毅",3],"14":["藤井 琉太朗",0],"15":["包末 郁弥",4],"16":["佐藤 銀汰",1],"17":["花井 斡太",1],"18":["吉住 奏輝",4],"19":["平野 航己",0],"20":["比屋根 航",1],"21":["和泉 昊来",1]}},"dummy":{"1":false,"2":false},"libero":{"1":[20,23],"2":[8,14]},"played":{"1":[1,3,7,11,12,13,15,17,19,20,22],"2":[1,2,5,7,10,11,13,14,16,18]},"plays":[[1,0,0,2,2,"S","-",871],[1,0,0,1,11,"R","#",888],[1,0,0,1,1,"A","#",900],[1,1,0,1,1,"S","-",1068],[1,1,0,2,1,"R","+",1096],[1,1,0,2,1,"A","#",1109],[1,1,0,1,17,"B","=",1159],[1,1,1,2,1,"S","=",1307],[1,2,1,1,11,"S","+",1435],[1,2,1,2,1,"R","-",1464],[1,2,1,2,5,"A","#",1485],[1,2,1,1,19,"B","=",1502],[1,2,2,2,13,"S","+",1625],[1,2,2,1,11,"R","-",1647],[1,2,2,1,12,"A","#",1678],[1,3,2,1,19,"S","-",1817],[1,3,2,2,5,"R","+",1856],[1,3,2,2,7,"A","#",1882],[1,3,3,2,5,"S","-",1976],[1,3,3,1,20,"R","#",2006],[1,3,3,1,17,"A","#",2029],[1,4,3,1,17,"S","-",2158],[1,4,3,2,1,"R","#",2201],[1,4,3,2,7,"A","=",2221],[1,5,3,1,17,"S","-",2306],[1,5,3,2,5,"R","#",2335],[1,5,3,2,11,"A","-",2366],[1,5,3,1,13,"A","!",2397],[1,5,3,2,11,"B","!",2427],[1,5,3,1,13,"A","/",2428],[1,5,3,2,7,"B","#",2454],[1,5,4,2,7,"S","-",2624],[1,5,4,1,11,"R","#",2640],[1,5,4,1,13,"A","-",2660],[1,5,4,2,11,"A","=",2696],[1,6,4,1,12,"S","-",2871],[1,6,4,2,11,"R","+",2909],[1,6,4,2,1,"A","#",2911],[1,6,5,2,11,"S","-",3097],[1,6,5,1,1,"R","+",3111],[1,6,5,1,13,"A","-",3132],[1,6,5,2,1,"A","!",3166],[1,6,5,1,11,"B","!",3195],[1,6,5,2,13,"A","#",3228],[1,6,6,2,11,"S","=",3377],[1,7,6,1,13,"S","-",3535],[1,7,6,2,1,"R","#",3562],[1,7,6,2,13,"A","+",3598],[1,7,6,2,2,"A","-",3648],[1,7,6,1,11,"A","!",3660],[1,7,6,2,1,"B","!",3687],[1,7,6,1,19,"A","#",3705],[1,8,6,1,13,"S","+",3840],[1,8,6,2,5,"R","-",3882],[1,8,6,2,13,"A","!",3896],[1,8,6,1,1,"B","!",3929],[1,8,6,2,2,"A","-",3965],[1,8,6,1,11,"A","#",4006],[1,8,6,2,1,"B","=",4021],[1,9,6,1,13,"S","-",4553],[1,9,6,2,5,"R","+",4591],[1,9,6,2,13,"A","#",4611],[1,9,7,2,2,"S","+",4740],[1,9,7,1,11,"R","-",4764],[1,9,7,1,19,"A","=",4797],[1,9,8,2,2,"S","-",4936],[1,9,8,1,20,"R","#",4966],[1,9,8,1,1,"A","#",4979],[1,10,8,1,22,"S","#",5264],[1,11,8,1,22,"S","#",5460],[1,11,8,2,1,"R","=",5516],[1,12,8,1,22,"S","=",5671],[1,12,9,2,1,"S","-",5904],[1,12,9,1,20,"R","#",5934],[1,12,9,1,19,"A","#",5937],[1,13,9,1,11,"S","-",6041],[1,13,9,2,1,"R","+",6074],[1,13,9,2,13,"A","#",6133],[1,13,9,1,17,"B","=",6175],[1,13,10,2,13,"S","-",6222],[1,13,10,1,20,"R","#",6239],[1,13,10,1,17,"A","=",6262],[1,13,11,2,13,"S","-",6376],[1,13,11,1,19,"R","#",6406],[1,13,11,1,17,"A","-",6411],[1,13,11,2,2,"A","-",6467],[1,13,11,1,19,"A","-",6481],[1,13,11,1,19,"A","#",6561],[1,14,11,1,19,"S","+",6740],[1,14,11,2,1,"R","-",6772],[1,14,11,2,7,"A","#",6867],[1,14,12,2,5,"S","-",6897],[1,14,12,1,11,"R","+",6940],[1,14,12,1,17,"A","#",6953],[1,15,12,1,15,"S","+",7218],[1,15,12,2,14,"R","-",7253],[1,15,12,2,7,"A","#",7272],[1,15,12,1,12,"B","=",7348],[1,15,13,2,7,"S","#",7487],[1,15,14,2,7,"S","=",7647],[1,16,14,1,12,"S","=",7766],[1,16,15,2,10,"S","-",8039],[1,16,15,1,19,"R","+",8068],[1,16,15,1,1,"A","=",8087],[1,16,16,2,10,"S","-",8219],[1,16,16,1,19,"R","#",8251],[1,16,16,1,11,"A","#",8277],[1,17,16,1,13,"S","-",8457],[1,17,16,2,5,"R","#",8480],[1,17,16,2,13,"A","-",8515],[1,17,16,1,19,"A","-",8539],[1,17,16,2,7,"A","-",8575],[1,17,16,1,19,"A","#",8610],[1,18,16,1,13,"S","-",8803],[1,18,16,2,5,"R","#",8821],[1,18,16,2,1,"A","-",8845],[1,18,16,1,19,"A","#",8852],[1,19,16,1,13,"S","-",9502],[1,19,16,2,14,"R","#",9530],[1,19,16,2,7,"A","-",9533],[1,19,16,1,1,"A","#",9581],[1,20,16,1,13,"S","+",9784],[1,20,16,2,1,"R","-",9802],[1,20,16,2,13,"A","!",9832],[1,20,16,1,19,"B","!",9838],[1,21,16,1,13,"S","-",10020],[1,21,16,2,13,"R","#",10139],[1,21,16,2,1,"A","#",10154],[1,21,16,1,1,"B","=",10194],[1,21,17,2,2,"S","=",10225],[1,22,17,1,1,"S","-",10369],[1,22,17,2,1,"R","#",10396],[1,22,17,2,13,"A","/",10466],[1,22,17,1,17,"B","#",10491],[1,23,17,1,1,"S","=",10550],[1,23,18,2,1,"S","-",10710],[1,23,18,1,11,"R","#",10736],[1,23,18,2,7,"A","!",10800],[1,23,18,1,17,"B","!",10822],[1,23,18,2,13,"A","-",10854],[1,23,18,1,19,"A","#",10883],[1,24,18,1,11,"S","-",11053],[1,24,18,2,5,"R","#",11085],[1,24,18,2,5,"A","#",11101],[1,24,19,2,13,"S","+",11241],[1,24,19,1,19,"R","-",11265],[1,24,19,1,19,"A","#",11278],[1,24,19,2,11,"B","=",11317],[2,0,0,1,13,"S","-",13381],[2,0,0,2,13,"R","#",13407],[2,0,0,2,7,"A","-",13425],[2,0,0,1,19,"A","-",13458],[2,0,0,2,5,"A","-",13495],[2,0,0,1,19,"A","#",13526],[2,1,0,1,13,"S","#",13750],[2,1,0,2,5,"R","=",13771],[2,2,0,1,13,"S","-",13926],[2,2,0,2,14,"R","#",13942],[2,2,0,2,13,"A","-",13969],[2,2,0,1,19,"A","-",13996],[2,2,0,2,5,"A","-",14036],[2,2,0,1,1,"A","!",14072],[2,2,0,2,13,"B","!",14088],[2,2,0,1,19,"A","#",14093],[2,3,0,1,13,"S","-",14729],[2,3,0,2,14,"R","#",14753],[2,3,0,2,1,"A","/",14774],[2,3,0,1,19,"B","#",14849],[2,4,0,1,13,"S","-",15296],[2,4,0,2,5,"R","+",15322],[2,4,0,2,5,"A","#",15349],[2,4,1,2,1,"S","-",15609],[2,4,1,1,19,"R","#",15660],[2,4,1,1,1,"A","#",15686],[2,5,1,1,1,"S","-",15711],[2,5,1,2,5,"R","#",15750],[2,5,1,2,7,"A","#",15763],[2,5,2,2,13,"S","-",15895],[2,5,2,1,11,"R","#",15931],[2,5,2,1,17,"A","#",16035],[2,6,2,1,11,"S","-",16076],[2,6,2,2,5,"R","+",16104],[2,6,2,2,5,"A","=",16135],[2,7,2,1,11,"S","-",16227],[2,7,2,2,5,"R","+",16268],[2,7,2,2,7,"A","-",16284],[2,7,2,1,19,"A","!",16315],[2,7,2,2,5,"B","!",16333],[2,7,2,1,19,"A","-",16351],[2,7,2,2,7,"A","-",16403],[2,7,2,1,17,"A","-",16433],[2,7,2,1,19,"A","=",16520],[2,7,3,2,5,"S","-",16653],[2,7,3,1,1,"R","#",16664],[2,7,3,1,19,"A","#",16682],[2,8,3,1,19,"S","-",16846],[2,8,3,2,1,"R","#",16873],[2,8,3,2,7,"A","-",16886],[2,8,3,1,13,"A","-",16940],[2,8,3,2,7,"A","!",16976],[2,8,3,1,12,"B","!",17002],[2,8,3,2,2,"A","-",17009],[2,8,3,1,13,"A","!",17060],[2,8,3,2,2,"B","!",17072],[2,8,3,1,12,"A","#",17227],[2,9,3,1,19,"S","=",17311],[2,9,4,2,7,"S","#",17486],[2,9,4,1,20,"R","=",17564],[2,9,5,2,7,"S","=",17670],[2,10,5,1,17,"S","-",17946],[2,10,5,2,14,"R","+",17968],[2,10,5,2,11,"A","!",17983],[2,10,5,1,1,"B","!",18000],[2,10,5,1,13,"A","-",18051],[2,10,5,2,7,"A","=",18086],[2,11,5,1,17,"S","=",18199],[2,11,6,2,10,"S","+",18389],[2,11,6,1,13,"R","-",18435],[2,11,6,1,12,"A","#",18471],[2,12,6,1,12,"S","-",18572],[2,12,6,2,14,"R","#",18659],[2,12,6,2,13,"A","#",18689],[2,12,7,2,2,"S","-",18774],[2,12,7,1,11,"R","+",18808],[2,12,7,1,13,"A","-",18837],[2,12,7,2,1,"A","#",18852],[2,12,7,1,1,"B","=",18867],[2,12,8,2,2,"S","-",19050],[2,12,8,1,19,"R","+",19073],[2,12,8,1,1,"A","-",19103],[2,12,8,2,13,"A","-",19124],[2,12,8,2,5,"A","#",19167],[2,12,9,2,2,"S","-",19313],[2,12,9,1,19,"R","#",19345],[2,12,9,1,13,"A","#",19372],[2,13,9,1,13,"S","-",19550],[2,13,9,2,14,"R","+",19596],[2,13,9,2,5,"A","#",19671],[2,13,10,2,1,"S","+",19738],[2,13,10,1,20,"R","-",19763],[2,13,10,1,11,"A","#",19799],[2,14,10,1,22,"S","=",20026],[2,14,11,2,16,"S","=",20363],[2,15,11,1,11,"S","=",20575],[2,15,12,2,5,"S","-",20815],[2,15,12,1,11,"R","+",20863],[2,15,12,1,17,"A","#",20881],[2,15,12,2,11,"B","=",20906],[2,16,12,1,19,"S","-",20941],[2,16,12,2,14,"R","+",20966],[2,16,12,2,11,"A","-",21079],[2,16,12,1,17,"A","-",21104],[2,16,12,2,7,"A","#",21124],[2,16,13,2,7,"S","=",21269],[2,17,13,1,15,"S","-",21531],[2,17,13,2,14,"R","#",21568],[2,17,13,2,11,"A","#",21597],[2,17,14,2,11,"S","=",21772],[2,18,14,1,12,"S","-",21931],[2,18,14,2,5,"R","#",21966],[2,18,14,2,13,"A","-",21989],[2,18,14,2,2,"A","#",22049],[2,18,15,2,2,"S","-",22243],[2,18,15,1,19,"R","#",22261],[2,18,15,1,13,"A","-",22282],[2,18,15,2,5,"A","#",22316],[2,18,16,2,2,"S","=",22466],[2,19,16,1,13,"S","=",22637],[2,19,17,2,1,"S","-",22777],[2,19,17,1,11,"R","+",22791],[2,19,17,1,19,"A","#",22821],[2,19,17,2,5,"B","=",22834],[2,20,17,1,1,"S","+",22946],[2,20,17,2,1,"R","-",22983],[2,20,17,2,5,"A","!",23022],[2,20,17,1,19,"B","!",23037],[2,20,17,2,1,"A","#",23036],[2,20,18,2,13,"S","+",23211],[2,20,18,1,19,"R","-",23215],[2,20,18,1,11,"A","-",23249],[2,20,18,1,7,"A","+",23273],[2,20,18,1,17,"A","#",23382],[2,21,18,1,11,"S","+",23473],[2,21,18,2,1,"R","-",23545],[2,21,18,2,11,"A","=",23583],[2,22,18,1,11,"S","#",23755],[2,23,18,1,11,"S","-",23908],[2,23,18,2,5,"R","#",23934],[2,23,18,2,7,"A","-",23940],[2,23,18,1,19,"A","-",23985],[2,23,18,2,7,"A","-",24030],[2,23,18,1,19,"A","#",24079],[2,24,18,1,11,"S","+",24149],[2,24,18,2,5,"R","-",24182],[2,24,18,2,7,"A","#",24206],[2,24,19,2,5,"S","-",24266],[2,24,19,1,19,"R","+",24290],[2,24,19,1,17,"A","#",24300],[2,24,19,2,7,"B","=",24360],[3,0,0,2,2,"S","-",26413],[3,0,0,1,19,"R","+",26451],[3,0,0,1,19,"A","!",26456],[3,0,0,2,5,"B","!",26485],[3,0,0,1,11,"A","#",26504],[3,1,0,1,1,"S","-",26652],[3,1,0,2,1,"R","+",26670],[3,1,0,2,13,"A","#",26700],[3,1,1,2,1,"S","-",26875],[3,1,1,1,19,"R","#",26910],[3,1,1,1,11,"A","-",26922],[3,1,1,1,17,"A","!",26994],[3,1,1,2,13,"B","!",27031],[3,1,1,1,19,"A","!",27056],[3,1,1,2,5,"B","!",27079],[3,1,1,1,11,"A","-",27089],[3,1,1,1,17,"A","#",27203],[3,1,1,2,5,"B","=",27203],[3,2,1,1,11,"S","+",27503],[3,2,1,2,1,"R","-",27571],[3,2,1,2,5,"A","#",27599],[3,2,2,2,13,"S","-",27658],[3,2,2,1,11,"R","#",27683],[3,2,2,1,19,"A","#",27719],[3,3,2,1,19,"S","-",27840],[3,3,2,2,5,"R","+",27862],[3,3,2,2,7,"A","#",27913],[3,3,3,2,5,"S","-",28037],[3,3,3,1,11,"R","+",28048],[3,3,4,2,5,"S","-",28162],[3,3,4,1,11,"R","#",28205],[3,3,4,1,13,"A","#",28219],[3,3,4,2,2,"B","=",28249],[3,4,4,1,17,"S","-",28342],[3,4,4,2,5,"R","#",28369],[3,4,4,2,11,"A","#",28390],[3,4,5,2,7,"S","-",28559],[3,4,5,1,11,"R","#",28579],[3,4,5,1,1,"A","#",28588],[3,5,5,1,12,"S","+",28771],[3,5,5,2,13,"R","-",28801],[3,5,5,2,1,"A","-",28819],[3,5,5,1,11,"A","!",28862],[3,5,5,2,11,"B","!",28876],[3,5,5,1,11,"A","!",28881],[3,5,5,2,1,"B","!",28888],[3,5,5,1,13,"A","#",28918],[3,5,5,2,11,"B","=",28939],[3,6,5,1,12,"S","-",29115],[3,6,5,2,5,"R","#",29144],[3,6,5,2,11,"A","!",29156],[3,6,5,1,13,"B","!",29161],[3,6,5,2,1,"A","-",29181],[3,6,6,2,11,"S","=",29398],[3,7,6,1,13,"S","/",29575],[3,7,6,2,1,"R","/",29609],[3,7,6,1,19,"A","/",29626],[3,7,6,2,2,"B","#",29651],[3,7,7,2,2,"S","#",29758],[3,7,8,2,2,"S","+",29900],[3,7,8,1,20,"R","-",29923],[3,7,8,1,19,"A","#",29932],[3,8,8,1,22,"S","-",30205],[3,8,8,2,1,"R","+",30299],[3,8,8,2,13,"A","!",30322],[3,8,8,1,19,"B","!",30389],[3,8,8,2,1,"A","#",30419],[3,8,8,1,19,"B","=",30440],[3,8,9,2,1,"S","-",30742],[3,8,9,1,20,"R","+",30765],[3,8,9,1,17,"A","-",30780],[3,8,9,1,19,"A","-",30860],[3,8,9,2,5,"A","-",30893],[3,8,9,1,17,"B","+",30921],[3,8,9,1,17,"A","-",30955],[3,8,9,2,5,"A","+",30979],[3,8,10,2,1,"S","-",31587],[3,8,10,1,19,"R","#",31617],[3,8,10,1,19,"A","-",31622],[3,8,10,2,7,"A","-",31666],[3,8,10,1,19,"A","#",31707],[3,8,10,2,5,"B","=",31730],[3,9,10,1,11,"S","+",31855],[3,9,10,2,1,"R","-",31884],[3,9,10,2,7,"A","-",31915],[3,9,10,1,19,"A","#",31937],[3,9,10,2,5,"B","=",31937],[3,10,10,1,11,"S","-",32182],[3,10,10,2,5,"R","+",32214],[3,10,10,2,5,"A","#",32220],[3,10,10,1,19,"B","=",32298],[3,10,11,2,13,"S","-",32375],[3,10,11,1,11,"R","#",32399],[3,10,11,1,19,"A","#",32400],[3,10,11,1,19,"A","-",32461],[3,10,11,2,7,"A","#",32503],[3,10,11,1,17,"B","=",32515],[3,10,12,2,13,"S","-",32699],[3,10,12,1,20,"R","+",32731],[3,10,12,1,19,"A","#",32746],[3,11,12,1,19,"S","-",32845],[3,11,12,2,1,"R","#",32897],[3,12,12,1,19,"S","-",33054],[3,12,12,2,5,"R","#",33090],[3,12,12,2,11,"A","-",33100],[3,12,12,2,5,"A","#",33178],[3,12,13,2,5,"S","-",33314],[3,12,13,1,11,"R","#",33322],[3,12,14,2,5,"S","-",33721],[3,12,14,1,11,"R","#",33747],[3,12,14,1,13,"A","#",33778],[3,13,14,1,15,"S","-",33944],[3,13,14,2,5,"R","+",33988],[3,13,14,2,11,"A","#",34024],[3,13,14,1,12,"B","=",34066],[3,13,15,2,7,"S","/",34192],[3,13,15,1,11,"R","/",34216],[3,13,15,2,2,"A","-",34231],[3,13,16,2,18,"S","+",34608],[3,13,16,1,11,"R","-",34634],[3,13,16,1,13,"A","=",34649],[3,13,17,2,18,"S","-",35425],[3,13,17,1,11,"R","#",35461],[3,13,18,2,18,"S","=",35682],[3,14,18,1,3,"S","-",35876],[3,14,18,2,14,"R","#",35901],[3,14,18,2,11,"A","=",35905],[3,15,18,1,3,"S","+",36445],[3,15,18,2,5,"R","-",36474],[3,15,18,2,7,"A","#",36505],[3,15,19,2,1,"S","=",36801],[3,16,19,1,13,"S","+",37042],[3,16,19,2,13,"R","-",37099],[3,16,19,2,1,"A","#",37110],[3,16,20,2,2,"S","-",37257],[3,16,20,1,20,"R","+",37290],[3,16,20,1,11,"A","-",37311],[3,16,20,2,13,"A","-",37370],[3,16,20,1,19,"A","#",37393],[3,17,20,1,1,"S","-",37554],[3,17,20,2,14,"R","#",37576],[3,17,20,2,5,"A","-",37583],[3,17,20,1,19,"A","-",37635],[3,17,20,2,13,"A","!",37667],[3,17,20,1,17,"B","!",37673],[3,17,20,2,5,"A","!",37699],[3,17,20,1,11,"B","!",37728],[3,17,20,2,5,"A","-",37737],[3,17,20,2,13,"A","!",37785],[3,17,20,1,17,"B","!",37799],[3,17,20,2,5,"A","#",37815],[3,17,20,1,17,"B","=",37848],[3,17,21,2,1,"S","-",37980],[3,17,21,1,11,"R","#",38005],[3,17,21,1,19,"A","#",38032],[3,18,21,1,11,"S","+",38188],[3,18,21,2,5,"R","-",38244],[3,18,21,2,7,"A","#",38247],[3,18,22,2,16,"S","=",38550],[3,19,22,1,19,"S","=",38817],[3,19,23,2,5,"S","-",38989],[3,19,23,1,11,"R","#",39014],[3,19,23,1,17,"A","=",39007],[3,19,24,2,5,"S","-",39143],[3,19,24,1,11,"R","#",39179],[3,19,24,1,13,"A","#",39191],[3,20,24,1,17,"S","-",39357],[3,20,24,2,5,"R","#",39405],[3,20,24,2,11,"A","!",39416],[3,20,24,1,1,"B","!",39443],[4,0,0,1,13,"S","+",41460],[4,0,0,2,14,"R","-",41490],[4,0,0,2,7,"A","-",41515],[4,0,0,1,19,"A","!",41547],[4,0,0,2,14,"B","!",41579],[4,0,1,2,1,"S","+",41774],[4,0,1,1,19,"R","-",41803],[4,0,1,1,19,"A","-",41821],[4,0,1,2,2,"S","/",41869],[4,0,1,1,19,"A","-",41880],[4,0,1,2,7,"A","-",41935],[4,0,1,1,1,"A","-",41968],[4,0,1,2,5,"A","-",42001],[4,0,1,1,1,"A","#",42055],[4,1,1,1,1,"S","-",42269],[4,1,1,2,5,"R","#",42349],[4,1,1,2,13,"A","=",42364],[4,2,1,1,1,"S","-",42465],[4,2,1,2,5,"R","+",42474],[4,2,1,2,13,"A","!",42509],[4,2,1,1,11,"A","=",42563],[4,2,2,2,13,"S","-",42712],[4,2,2,1,20,"R","#",42746],[4,2,2,1,17,"A","#",42763],[4,3,2,1,11,"S","-",42914],[4,3,2,2,5,"R","+",42929],[4,3,2,2,5,"A","!",42955],[4,3,2,1,19,"B","!",42988],[4,3,2,2,5,"A","#",43004],[4,3,3,2,5,"S","-",43191],[4,3,3,1,11,"R","#",43228],[4,3,3,1,19,"A","#",43226],[4,4,3,1,19,"S","+",43401],[4,4,3,2,1,"R","-",43441],[4,4,3,2,11,"A","-",43462],[4,4,3,1,13,"A","#",43491],[4,4,3,2,2,"B","=",43519],[4,5,3,1,19,"S","-",43739],[4,5,3,2,1,"R","+",43769],[4,5,3,2,7,"A","#",43800],[4,5,3,1,13,"B","=",43877],[4,5,4,2,7,"S","-",43950],[4,5,4,1,11,"R","#",43969],[4,5,4,1,13,"A","#",43981],[4,6,4,1,17,"S","-",44146],[4,6,4,2,14,"R","+",44162],[4,6,4,2,2,"A","#",44263],[4,6,5,2,11,"S","+",44334],[4,6,5,1,11,"R","-",44386],[4,6,5,1,13,"A","#",44393],[4,6,5,2,1,"B","=",44427],[4,7,5,1,12,"S","-",44593],[4,7,5,2,1,"R","#",44633],[4,7,5,2,1,"A","#",44634],[4,7,5,1,1,"B","=",44691],[4,7,6,2,2,"S","-",44802],[4,7,6,1,11,"R","#",44819],[4,7,6,1,11,"A","-",44839],[4,7,6,2,5,"A","#",44876],[4,7,6,1,11,"B","=",44876],[4,7,7,2,2,"S","=",45038],[4,8,7,1,13,"S","-",45220],[4,8,7,2,5,"R","#",45258],[4,8,7,2,5,"A","/",45261],[4,8,7,1,11,"B","#",45326],[4,9,7,1,13,"S","+",45435],[4,9,7,2,5,"R","-",45465],[4,9,7,2,5,"A","/",45481],[4,9,7,1,1,"B","#",45500],[4,10,7,1,13,"S","-",46077],[4,10,7,2,5,"R","#",46112],[4,10,7,2,13,"A","-",46129],[4,10,7,1,1,"A","-",46138],[4,10,7,2,13,"B","+",46161],[4,10,7,2,7,"A","#",46187],[4,10,8,2,1,"S","-",46350],[4,10,8,1,19,"R","#",46374],[4,10,8,1,19,"A","#",46375],[4,11,8,1,22,"S","-",46652],[4,11,8,2,5,"R","+",46682],[4,11,8,2,5,"A","/",46721],[4,11,8,1,19,"B","#",46755],[4,12,8,1,22,"S","+",46881],[4,12,8,2,5,"R","-",46914],[4,12,8,2,7,"A","+",46935],[4,12,8,2,7,"A","#",46979],[4,12,9,2,13,"S","-",47247],[4,12,9,1,11,"R","#",47273],[4,12,9,1,17,"A","-",47324],[4,12,9,2,7,"A","#",47340],[4,12,10,2,13,"S","-",47462],[4,12,10,1,20,"R","+",47504],[4,12,10,1,11,"A","-",47533],[4,12,10,2,7,"A","!",47550],[4,12,10,1,11,"B","!",47575],[4,12,10,2,7,"A","#",47594],[4,12,11,2,13,"S","-",47848],[4,12,11,1,11,"R","#",47874],[4,12,11,1,19,"A","-",47899],[4,12,11,2,7,"A","-",47930],[4,12,11,1,19,"A","-",47969],[4,12,11,2,7,"A","#",47994],[4,12,11,1,17,"B","=",48024],[4,12,12,2,13,"S","-",48564],[4,12,12,1,19,"R","#",48598],[4,12,12,1,19,"A","#",48600],[4,13,12,1,11,"S","-",48832],[4,13,12,2,1,"R","+",48892],[4,13,12,2,11,"A","!",48921],[4,13,12,1,17,"B","!",48924],[4,13,12,2,7,"A","#",48944],[4,13,13,2,5,"S","-",49090],[4,13,13,1,20,"R","#",49104],[4,13,13,1,19,"A","-",49126],[4,13,13,1,17,"A","-",49221],[4,13,13,2,7,"A","#",49253],[4,13,13,1,12,"B","=",49280],[4,13,14,2,5,"S","-",49435],[4,13,14,1,11,"R","#",49453],[4,13,14,1,19,"A","/",49466],[4,13,14,2,11,"B","#",49489],[4,13,15,2,5,"S","-",50083],[4,13,15,1,11,"R","#",50102],[4,13,15,1,19,"A","#",50119],[4,14,15,1,19,"S","-",50299],[4,14,15,2,1,"R","#",50326],[4,14,15,2,7,"A","-",50340],[4,14,15,1,12,"A","!",50369],[4,14,15,2,2,"B","!",50396],[4,14,15,1,17,"A","-",50416],[4,14,15,2,1,"A","=",50455],[4,15,15,1,19,"S","/",50753],[4,15,15,2,1,"R","/",50792],[4,15,15,1,13,"A","-",50814],[4,15,15,2,7,"A","-",50850],[4,15,15,1,17,"A","-",50900],[4,15,15,2,11,"A","!",50932],[4,15,15,1,12,"B","!",50936],[4,15,15,2,7,"A","=",50970],[4,16,15,1,19,"S","-",51178],[4,16,15,2,14,"R","+",51203],[4,16,15,2,7,"A","#",51231],[4,16,16,2,7,"S","-",51387],[4,16,16,1,11,"R","#",51413],[4,16,16,1,13,"A","-",51438],[4,17,16,1,15,"S","#",51744],[4,18,16,1,15,"S","=",51954],[4,18,17,2,1,"S","-",52282],[4,18,17,1,11,"R","+",52312],[4,18,17,1,1,"A","-",52336],[4,18,17,2,2,"A","#",52362],[4,18,18,2,1,"S","-",52513],[4,18,18,1,11,"R","#",52558],[4,18,18,1,1,"A","=",52559],[4,18,19,2,10,"S","-",52675],[4,18,19,1,13,"R","+",52722],[4,18,19,1,13,"A","-",52756],[4,18,19,2,7,"A","#",52769],[4,18,20,2,1,"S","-",53005],[4,18,20,1,11,"R","#",53024],[4,18,20,1,13,"A","!",53032],[4,18,20,2,13,"B","!",53060],[4,18,20,1,13,"A","=",53087],[4,18,21,2,10,"S","/",53240],[4,18,21,1,13,"R","/",53262],[4,18,21,2,7,"A","#",53279],[4,18,21,1,13,"B","=",53378],[4,18,22,2,10,"S","-",53457],[4,18,22,1,11,"R","+",53457],[4,18,22,1,1,"A","#",53487],[4,19,22,1,3,"S","-",53700],[4,19,22,2,1,"R","#",53744],[4,19,22,2,13,"A","#",53757],[4,19,23,2,2,"S","+",53910],[4,19,23,1,11,"R","-",53936],[4,19,23,1,13,"A","=",53964],[4,19,24,2,2,"S","=",54081],[4,20,24,1,13,"S","+",54239],[4,20,24,2,14,"R","-",54266],[4,20,24,2,1,"A","-",54296],[4,20,24,1,1,"A","#",54339],[4,21,24,1,13,"S","-",54928],[4,21,24,2,5,"R","#",54954],[4,21,24,2,1,"A","-",54964],[4,21,24,1,19,"A","#",55003],[4,22,24,1,13,"S","-",55222],[4,22,24,2,14,"R","+",55251],[4,22,24,2,1,"A","#",55277],[5,0,0,1,13,"S","-",57324],[5,0,0,2,14,"R","+",57353],[5,0,0,2,13,"A","#",57356],[5,0,1,2,1,"S","=",57508],[5,1,1,1,1,"S","+",57688],[5,1,1,2,5,"R","-",57715],[5,1,1,2,7,"A","=",57741],[5,2,1,1,1,"S","-",57883],[5,2,1,2,1,"R","#",57925],[5,2,1,2,13,"A","#",57938],[5,2,1,1,17,"B","=",57989],[5,2,2,2,13,"S","/",58185],[5,2,2,1,19,"R","/",58195],[5,2,2,2,7,"A","#",58222],[5,2,3,2,13,"S","-",58367],[5,2,3,1,20,"R","+",58406],[5,2,3,1,19,"A","-",58434],[5,2,3,2,5,"A","#",58459],[5,2,3,1,19,"B","=",58527],[5,2,4,2,13,"S","-",58971],[5,2,4,1,20,"R","+",59008],[5,2,4,1,19,"A","!",59022],[5,2,4,2,11,"B","!",59036],[5,2,4,1,19,"A","#",59051],[5,3,4,1,11,"S","-",59216],[5,3,4,2,14,"R","#",59265],[5,3,4,2,11,"A","-",59276],[5,3,4,1,19,"A","/",59306],[5,3,4,2,11,"B","#",59335],[5,3,5,2,5,"S","-",59759],[5,3,5,1,19,"R","#",59786],[5,3,6,2,5,"S","-",60255],[5,3,6,1,19,"R","#",60271],[5,3,6,1,19,"A","#",60290],[5,4,6,1,19,"S","-",60465],[5,4,6,2,14,"R","+",60501],[5,4,6,2,11,"A","#",60506],[5,4,6,1,17,"B","=",60533],[5,4,7,2,7,"S","+",60689],[5,4,7,1,20,"R","-",60714],[5,4,7,1,13,"A","#",60736],[5,4,7,2,1,"B","=",60806],[5,5,7,1,15,"S","=",61050],[5,5,8,2,1,"S","-",62067],[5,5,8,1,19,"R","#",62141],[5,5,8,1,1,"A","#",62161],[5,6,8,1,12,"S","-",62357],[5,6,8,2,5,"R","#",62389],[5,6,8,2,1,"A","!",62395],[5,6,8,1,11,"B","!",62424],[5,6,8,2,1,"A","#",62431],[5,6,8,1,11,"B","=",62512],[5,6,9,2,2,"S","-",62606],[5,6,9,1,11,"R","#",62631],[5,6,9,1,1,"A","-",62653],[5,6,9,2,1,"A","!",62695],[5,6,9,1,11,"B","!",62719],[5,6,9,2,1,"A","#",62730],[5,6,10,2,2,"S","-",63022],[5,6,10,1,19,"R","+",63046],[5,6,10,1,13,"A","#",63077],[5,6,10,2,13,"B","=",63131],[5,7,10,1,13,"S","-",63263],[5,7,10,2,14,"R","+",63281],[5,7,10,2,1,"A","#",63294],[5,7,11,2,1,"S","-",63457],[5,7,11,1,19,"R","#",63473],[5,7,11,1,1,"A","-",63501],[5,7,11,2,13,"B","+",63508],[5,7,11,2,5,"A","!",63526],[5,7,11,1,19,"B","!",63541],[5,7,11,2,5,"A","#",63565],[5,7,12,2,1,"S","-",63723],[5,7,12,1,20,"R","#",63748],[5,7,12,1,19,"A","=",63752],[5,7,13,2,1,"S","+",63912],[5,7,13,1,19,"R","-",63929],[5,7,13,1,19,"A","=",63954],[5,7,14,2,1,"S","-",64139],[5,7,14,1,11,"R","#",64154],[5,7,14,1,1,"A","#",64168],[5,8,14,1,22,"S","=",64432]],"alerts":[{"type":"team","set":1,"h":7,"a":6,"side":2,"num":13,"skill":"A","eff":"+","t":3598,"alt":{"side":1,"num":13}},{"type":"team","set":1,"h":8,"a":6,"side":2,"num":13,"skill":"A","eff":"!","t":3896,"alt":{"side":1,"num":13}},{"type":"team","set":2,"h":17,"a":13,"side":2,"num":11,"skill":"A","eff":"#","t":21597,"alt":{"side":1,"num":11}},{"type":"offcourt","set":2,"h":20,"a":18,"side":1,"num":7,"skill":"A","eff":"+","t":23273,"alt":{"side":2,"num":7},"dummy":false},{"type":"serve","set":3,"h":15,"a":19,"side":2,"num":1,"skill":"S","eff":"=","t":36801,"why":"rotation","expect":10},{"type":"team","set":3,"h":17,"a":20,"side":2,"num":13,"skill":"A","eff":"!","t":37667,"alt":{"side":1,"num":13}},{"type":"team","set":4,"h":15,"a":15,"side":2,"num":11,"skill":"A","eff":"!","t":50932,"alt":{"side":1,"num":11}},{"type":"serve","set":4,"h":18,"a":17,"side":2,"num":1,"skill":"S","eff":"-","t":52282,"why":"rotation","expect":10},{"type":"serve","set":4,"h":18,"a":18,"side":2,"num":1,"skill":"S","eff":"-","t":52513,"why":"rotation","expect":10},{"type":"serve","set":4,"h":18,"a":20,"side":2,"num":1,"skill":"S","eff":"-","t":53005,"why":"rotation","expect":10},{"type":"serve","set":5,"h":5,"a":8,"side":2,"num":1,"skill":"S","eff":"-","t":62067,"why":"rotation","expect":10},{"type":"team","set":5,"h":6,"a":10,"side":1,"num":13,"skill":"A","eff":"#","t":63077,"alt":{"side":2,"num":13}}],"videoFile":"2025-10-26 同志社大学vs桃山学院大学.MP4"},{"id":"2026-03-05_同志社-A.vsm","file":"2026-03-05_同志社-A.vsm","date":"2026-03-05","t1":"同志社大学","t2":"A","isAB":false,"sets1":2,"sets2":3,"setScores":[[25,23],[20,25],[20,25],[22,25],[25,20]],"roster":{"1":{"1":["伊藤 湧希空",3],"2":["仲佐 蓮士",0],"3":["高津 壮吾",2],"4":["倉地 隆之介",3],"5":["中田 翔大",1],"6":["森川 知輝",1],"7":["崎山 翔生",2],"8":["本 将也",1],"9":["中野 遥哉",4],"10":["小田 歩",4],"11":["花岡 俊輔",0],"12":["大西 風弥",3],"13":["天野 陽翔",1],"14":["池田 耕大",1],"15":["山本 普誠",1],"16":["福村 陸",3],"17":["岸田 英佑",1],"18":["脇本 琉成",1],"19":["小木曾 航生",1],"20":["吉田 海斗",0],"21":["若杉 そら",4]},"2":{"1":["",4],"2":["",1],"3":["",3],"4":["",2],"5":["",1],"6":["",3],"7":["",0]}},"dummy":{"1":false,"2":true},"libero":{"1":[2,20],"2":[7]},"played":{"1":[1,2,4,5,6,7,10,12,13,14,17,18,19,20],"2":[1,2,3,4,5,6,7,22]},"plays":[[1,0,0,1,10,"S","-",558],[1,0,0,2,5,"R","#",590],[1,0,0,2,2,"A","/",614],[1,0,0,1,7,"B","#",613],[1,1,0,1,10,"S","+",816],[1,1,0,2,2,"R","-",838],[1,1,0,2,2,"A","#",869],[1,1,0,1,1,"B","=",869],[1,1,1,2,1,"S","-",1020],[1,1,1,1,20,"R","#",1038],[1,1,1,1,1,"A","#",1054],[1,2,1,1,5,"S","-",1263],[1,2,1,2,2,"R","+",1314],[1,2,1,2,2,"A","-",1328],[1,2,1,1,14,"A","#",1329],[1,2,1,2,4,"B","=",1382],[1,3,1,1,5,"S","#",1529],[1,3,1,2,2,"R","=",1547],[1,4,1,1,5,"S","+",1752],[1,4,1,2,2,"R","-",1779],[1,4,1,2,4,"A","/",1811],[1,4,1,1,1,"B","#",1839],[1,5,1,1,5,"S","-",1994],[1,5,1,2,5,"R","#",2015],[1,5,1,2,2,"A","+",2028],[1,5,1,1,7,"A","-",2084],[1,5,1,2,4,"A","-",2122],[1,5,1,1,14,"B","+",2122],[1,5,1,2,2,"A","=",2238],[1,6,1,1,5,"S","=",2410],[1,6,2,2,2,"S","-",2566],[1,6,2,1,20,"R","+",2584],[1,6,2,1,7,"A","+",2613],[1,6,2,1,7,"A","+",2672],[1,6,2,1,5,"A","!",2772],[1,6,2,2,3,"B","!",2772],[1,6,2,1,7,"A","#",2803],[1,7,2,1,1,"S","-",2960],[1,7,2,2,5,"R","+",2984],[1,7,2,2,5,"A","-",3009],[1,7,2,1,12,"B","+",3029],[1,7,2,1,12,"A","#",3059],[1,8,2,1,1,"S","-",3172],[1,8,2,2,7,"R","+",3196],[1,8,2,2,4,"A","#",3198],[1,8,3,2,3,"S","-",3358],[1,8,3,1,20,"R","#",3386],[1,8,3,1,14,"A","+",3420],[1,8,3,1,14,"A","+",3496],[1,8,3,1,12,"A","#",3587],[1,9,3,1,7,"S","-",3727],[1,9,3,2,7,"R","+",3751],[1,9,3,2,6,"A","!",3778],[1,9,3,1,12,"B","!",3781],[1,9,3,2,4,"A","+",3798],[1,9,3,2,5,"A","#",3886],[1,9,3,1,10,"B","=",3886],[1,9,4,2,4,"S","-",4116],[1,9,4,1,7,"R","+",4146],[1,9,4,1,5,"A","=",4146],[1,9,5,2,4,"S","-",4276],[1,9,5,1,20,"R","#",4297],[1,9,5,1,14,"A","#",4324],[1,10,5,1,14,"S","-",4502],[1,10,5,2,2,"R","#",4519],[1,10,5,2,4,"A","-",4566],[1,10,5,1,5,"A","-",4601],[1,10,5,2,5,"A","+",4635],[1,10,5,2,5,"A","-",4673],[1,10,5,1,12,"A","-",4740],[1,10,5,2,5,"A","!",4750],[1,10,5,1,12,"B","!",4762],[1,10,5,2,5,"A","#",4788],[1,10,6,2,5,"S","-",5101],[1,10,6,1,20,"R","+",5128],[1,10,7,2,5,"S","-",5351],[1,10,7,1,5,"R","+",5379],[1,10,7,1,14,"A","#",5421],[1,11,7,1,12,"S","+",5534],[1,11,7,2,4,"R","-",5563],[1,11,7,1,10,"A","=",5616],[1,11,8,2,6,"S","-",5753],[1,11,8,1,7,"R","+",5771],[1,11,8,1,5,"A","#",5797],[1,11,8,2,1,"B","=",5795],[1,12,8,1,10,"S","-",5937],[1,12,8,2,2,"R","+",5965],[1,12,8,2,3,"A","#",5972],[1,12,8,1,5,"B","=",6012],[1,12,9,2,1,"S","-",6132],[1,12,9,1,14,"R","+",6150],[1,12,9,1,5,"A","#",6175],[1,13,9,1,5,"S","+",6359],[1,13,9,2,5,"R","-",6381],[1,13,9,2,4,"A","-",6392],[1,13,9,1,7,"A","-",6436],[1,13,9,2,4,"A","-",6466],[1,13,9,1,7,"A","+",6518],[1,13,9,1,7,"A","-",6618],[1,13,9,2,4,"A","#",6651],[1,13,10,2,2,"S","-",6827],[1,13,10,1,20,"R","+",6849],[1,13,10,1,1,"A","#",6867],[1,14,10,1,17,"S","/",7023],[1,14,10,2,5,"R","/",7036],[1,14,10,1,12,"A","+",7052],[1,14,10,1,14,"A","#",7128],[1,15,10,1,17,"S","-",7286],[1,15,10,2,5,"R","+",7336],[1,15,10,2,4,"A","#",7368],[1,15,11,2,3,"S","-",7510],[1,15,11,1,20,"R","#",7536],[1,15,11,1,12,"A","=",7574],[1,15,12,2,3,"S","-",7696],[1,15,12,1,20,"R","+",7719],[1,15,12,2,5,"A","-",7772],[1,15,12,1,14,"A","+",7811],[1,15,12,1,12,"A","-",7866],[1,15,12,2,5,"A","-",7893],[1,15,12,1,7,"A","-",7939],[1,15,12,2,4,"A","#",7969],[1,15,13,2,3,"S","-",8186],[1,15,13,1,14,"R","+",8217],[1,15,13,1,12,"A","#",8234],[1,16,13,1,7,"S","-",8371],[1,16,13,2,5,"R","+",8401],[1,16,13,2,5,"A","#",8431],[1,16,14,2,4,"S","-",8555],[1,16,14,1,7,"R","+",8578],[1,16,14,1,12,"A","#",8592],[1,17,14,1,14,"S","=",8785],[1,17,15,2,5,"S","/",8976],[1,17,15,1,20,"R","/",9013],[1,17,15,2,2,"A","#",9063],[1,17,16,2,5,"S","+",9265],[1,17,16,1,5,"R","-",9303],[1,17,16,1,12,"A","-",9322],[1,17,16,2,6,"A","=",9348],[1,18,16,1,19,"S","=",9542],[1,18,17,2,6,"S","-",9690],[1,18,17,1,7,"R","+",9722],[1,18,17,1,1,"A","=",9759],[1,18,18,2,6,"S","=",9859],[1,19,18,1,10,"S","-",10011],[1,19,18,2,2,"R","+",10031],[1,19,18,2,5,"A","-",10042],[1,19,18,1,7,"A","-",10082],[1,19,18,2,3,"B","+",10082],[1,19,18,2,2,"A","=",10111],[1,20,18,1,10,"S","=",10278],[1,20,19,2,1,"S","-",10442],[1,20,19,1,20,"R","+",10469],[1,20,19,1,5,"A","#",10501],[1,21,19,1,5,"S","+",10696],[1,21,19,2,5,"R","-",10716],[1,21,19,2,2,"A","-",10720],[1,21,19,1,14,"A","+",10760],[1,21,19,1,1,"A","-",10808],[1,21,19,2,4,"A","#",10843],[1,21,19,1,14,"B","=",10843],[1,21,20,2,2,"S","-",11001],[1,21,20,1,7,"R","+",11025],[1,21,20,1,7,"A","-",11047],[1,21,20,2,5,"A","-",11081],[1,21,20,1,14,"A","=",11117],[1,21,21,2,2,"S","-",11256],[1,21,21,1,7,"R","+",11289],[1,21,21,1,14,"A","-",11305],[1,21,21,2,5,"A","-",11338],[1,21,21,1,7,"A","=",11394],[1,21,22,2,2,"S","-",11503],[1,21,22,1,7,"R","+",11525],[1,21,22,1,14,"A","#",11551],[1,22,22,1,1,"S","-",11691],[1,22,22,2,5,"R","+",11723],[1,22,22,2,4,"A","-",11746],[1,22,22,1,14,"A","-",11786],[1,22,22,2,4,"B","+",11809],[1,22,22,2,5,"A","-",11823],[1,22,22,1,7,"A","-",11850],[1,22,22,2,5,"B","+",11863],[1,22,22,2,4,"A","+",11930],[1,22,22,1,7,"A","#",11988],[1,22,22,2,5,"B","=",11988],[1,23,22,1,1,"S","-",12087],[1,23,22,2,5,"R","+",12122],[1,23,22,2,5,"A","#",12145],[1,23,23,2,3,"S","-",12290],[1,23,23,1,14,"R","+",12308],[1,23,23,1,12,"A","+",12313],[1,23,23,1,14,"A","#",12344],[1,24,23,1,7,"S","+",12516],[1,24,23,2,2,"R","-",12559],[1,24,23,2,5,"A","/",12571],[1,24,23,1,12,"B","#",12594],[2,0,0,2,1,"S","-",16025],[2,0,0,1,7,"R","+",16052],[2,0,0,1,7,"A","#",16058],[2,1,0,1,5,"S","-",16275],[2,1,0,2,6,"R","+",16293],[2,1,0,2,3,"A","#",16335],[2,1,1,2,2,"S","-",16467],[2,1,1,1,7,"R","#",16499],[2,1,1,1,18,"A","#",16521],[2,2,1,1,4,"S","-",16683],[2,2,1,2,5,"R","+",16715],[2,2,1,2,3,"A","-",16734],[2,2,1,1,7,"A","#",16766],[2,2,1,2,5,"B","=",16842],[2,3,1,1,4,"S","-",16921],[2,3,1,2,5,"R","#",16968],[2,3,1,2,4,"A","#",16968],[2,3,2,2,3,"S","/",17122],[2,3,2,1,18,"R","/",17153],[2,3,2,2,6,"A","#",17175],[2,3,3,2,3,"S","-",17307],[2,3,3,1,2,"R","+",17332],[2,3,3,1,12,"A","#",17342],[2,4,3,1,7,"S","-",17512],[2,4,3,2,5,"R","+",17540],[2,4,3,2,5,"A","#",17557],[2,4,3,1,12,"B","=",17586],[2,4,4,2,4,"S","-",17718],[2,4,4,1,2,"R","+",17738],[2,4,4,1,12,"A","-",17761],[2,4,4,2,5,"B","+",17757],[2,4,4,2,5,"A","-",17787],[2,4,5,2,4,"S","-",17993],[2,4,5,1,7,"R","#",18020],[2,4,5,1,18,"A","/",18049],[2,4,5,2,1,"B","#",18079],[2,4,6,2,4,"S","-",18190],[2,4,6,1,7,"R","#",18210],[2,4,6,1,12,"A","+",18249],[2,4,6,2,5,"A","!",18282],[2,4,6,1,12,"B","!",18315],[2,4,6,2,4,"A","+",18331],[2,4,6,2,6,"A","#",18390],[2,4,7,2,4,"S","+",18566],[2,4,7,1,7,"R","-",18592],[2,4,7,1,18,"A","!",18638],[2,4,7,2,1,"B","!",18638],[2,4,7,1,18,"A","-",18663],[2,4,7,2,6,"B","+",18672],[2,4,7,2,2,"A","-",18714],[2,4,7,1,12,"A","#",18766],[2,5,7,1,18,"S","=",19060],[2,5,8,2,5,"S","/",19275],[2,5,8,1,2,"R","/",19295],[2,5,8,2,6,"A","#",19318],[2,5,9,2,5,"S","=",19498],[2,6,9,1,12,"S","-",19664],[2,6,9,2,4,"R","#",19692],[2,6,9,2,2,"A","#",19709],[2,6,9,1,10,"B","=",19740],[2,6,10,2,6,"S","-",19890],[2,6,10,1,7,"R","#",19918],[2,6,10,1,5,"A","-",19950],[2,6,10,2,2,"A","-",19981],[2,6,10,1,10,"B","+",20006],[2,6,10,1,18,"A","=",20064],[2,6,11,2,6,"S","=",20238],[2,7,11,1,10,"S","-",20378],[2,7,11,2,2,"R","#",20391],[2,7,11,2,2,"A","#",20408],[2,7,11,1,7,"B","=",20454],[2,7,12,2,1,"S","+",20598],[2,7,12,1,18,"R","-",20625],[2,7,12,1,4,"A","-",20634],[2,7,12,2,4,"A","+",20666],[2,7,12,2,4,"A","#",20757],[2,7,13,2,1,"S","+",20880],[2,7,13,1,18,"R","-",20903],[2,7,13,1,5,"A","#",20949],[2,8,13,1,5,"S","-",21120],[2,8,13,2,5,"R","+",21148],[2,8,13,2,4,"A","-",21168],[2,8,13,1,7,"A","-",21210],[2,8,13,2,3,"A","-",21251],[2,8,13,1,7,"A","=",21286],[2,8,14,2,2,"S","-",21446],[2,8,14,1,7,"R","#",21471],[2,8,14,1,18,"A","/",21513],[2,8,14,2,4,"B","#",21565],[2,8,15,2,2,"S","-",21633],[2,8,15,1,2,"R","#",21656],[2,8,15,1,4,"A","#",21656],[2,9,15,1,13,"S","+",21876],[2,9,15,2,5,"R","-",21902],[2,9,15,2,5,"A","/",21950],[2,9,15,1,7,"B","#",21950],[2,10,15,1,13,"S","=",22128],[2,10,16,2,3,"S","-",22267],[2,10,16,1,18,"R","#",22287],[2,10,16,1,12,"A","#",22319],[2,11,16,1,7,"S","-",22454],[2,11,16,2,2,"R","#",22479],[2,11,16,2,5,"A","#",22503],[2,11,17,2,4,"S","-",22643],[2,11,17,1,7,"R","#",22672],[2,11,17,1,12,"A","#",22681],[2,12,17,1,18,"S","#",22871],[2,13,17,1,18,"S","-",23031],[2,13,17,2,2,"R","+",23061],[2,13,17,2,4,"A","#",23082],[2,13,18,2,5,"S","=",23292],[2,14,18,1,17,"S","+",23501],[2,14,18,2,7,"R","-",23524],[2,14,18,2,2,"A","#",23529],[2,14,19,2,6,"S","-",23731],[2,14,19,1,7,"R","#",23751],[2,14,19,1,4,"A","=",23781],[2,14,20,2,6,"S","-",23919],[2,14,20,1,4,"R","#",23912],[2,14,20,1,5,"A","#",23950],[2,15,20,1,10,"S","-",24121],[2,15,20,2,7,"R","+",24144],[2,15,20,2,1,"A","!",24159],[2,15,20,1,5,"B","!",24159],[2,15,20,2,2,"A","!",24183],[2,15,20,1,7,"B","!",24202],[2,15,20,2,3,"A","-",24216],[2,15,20,1,7,"A","-",24261],[2,15,20,2,2,"A","=",24300],[2,16,20,1,10,"S","-",24453],[2,16,20,2,5,"R","#",24472],[2,16,20,2,3,"A","#",24490],[2,16,21,2,6,"S","-",24687],[2,16,21,1,7,"R","+",24705],[2,16,21,1,5,"A","-",24739],[2,16,21,2,5,"A","+",24778],[2,16,21,2,4,"A","#",24815],[2,16,22,2,1,"S","-",24979],[2,16,22,1,18,"R","#",25001],[2,16,22,1,7,"A","!",25063],[2,16,22,2,3,"B","!",25039],[2,16,22,1,5,"A","-",25073],[2,16,22,2,4,"A","#",25109],[2,16,23,2,1,"S","-",25252],[2,16,23,1,4,"R","+",25277],[2,16,23,1,5,"A","#",25284],[2,16,23,2,4,"B","=",25319],[2,17,23,1,5,"S","-",25486],[2,17,23,2,5,"R","+",25520],[2,17,23,2,3,"A","#",25537],[2,17,24,2,2,"S","+",25683],[2,17,24,1,2,"R","-",25706],[2,17,24,1,18,"A","#",25726],[2,18,24,1,4,"S","-",25876],[2,18,24,2,5,"R","+",25902],[2,18,24,2,3,"A","+",25920],[2,18,24,2,5,"A","-",25958],[2,18,24,1,10,"B","+",25981],[2,18,24,2,3,"A","-",26022],[2,18,24,1,18,"A","!",26023],[2,18,24,2,4,"B","!",26037],[2,18,24,1,7,"A","#",26112],[2,19,24,1,4,"S","-",26193],[2,19,24,2,5,"R","+",26219],[2,19,24,2,3,"A","-",26250],[2,19,24,1,18,"A","-",26286],[2,19,24,2,5,"A","=",26344],[2,20,24,1,4,"S","-",26429],[2,20,24,2,5,"R","+",26446],[2,20,24,2,4,"A","#",26480],[3,0,0,1,10,"S","-",29634],[3,0,0,2,2,"R","+",29660],[3,0,0,2,2,"A","+",29685],[3,0,0,1,14,"A","#",29712],[3,1,0,1,10,"S","-",29879],[3,1,0,2,2,"R","+",29913],[3,1,0,2,4,"A","#",29929],[3,1,1,2,1,"S","-",30106],[3,1,1,1,14,"R","#",30131],[3,1,1,1,19,"A","/",30115],[3,1,1,2,5,"B","#",30137],[3,1,2,2,1,"S","+",30293],[3,1,2,1,14,"R","-",30305],[3,1,2,1,18,"A","-",30324],[3,1,2,2,4,"B","+",30348],[3,1,2,2,3,"A","-",30374],[3,1,2,1,19,"A","=",30420],[3,1,3,2,1,"S","-",30575],[3,1,3,1,18,"R","+",30596],[3,1,3,1,19,"A","-",30625],[3,1,3,2,4,"A","=",30658],[3,2,3,1,18,"S","-",30869],[3,2,3,2,5,"R","+",30903],[3,2,3,2,2,"A","#",30924],[3,2,4,2,2,"S","-",31101],[3,2,4,1,18,"R","+",31115],[3,2,4,1,14,"A","=",31147],[3,2,5,2,2,"S","#",31267],[3,2,5,1,18,"R","=",31285],[3,2,6,2,2,"S","+",31873],[3,2,6,1,18,"R","-",31894],[3,2,6,1,19,"A","!",31921],[3,2,6,2,3,"B","!",31949],[3,2,6,1,14,"A","-",31949],[3,2,6,2,5,"A","=",31981],[3,3,6,1,1,"S","+",32172],[3,3,6,2,5,"R","-",32199],[3,3,6,2,4,"A","=",32205],[3,4,6,1,1,"S","-",32337],[3,4,6,2,5,"R","#",32355],[3,4,6,2,2,"A","#",32374],[3,4,7,2,3,"S","-",32546],[3,4,7,1,14,"R","+",32572],[3,4,7,1,14,"A","-",32593],[3,4,7,2,4,"B","+",32631],[3,4,7,2,4,"A","=",32647],[3,5,7,1,19,"S","-",32848],[3,5,7,2,2,"R","+",32866],[3,5,7,2,5,"A","#",32898],[3,5,8,2,4,"S","-",33033],[3,5,8,1,18,"R","#",33054],[3,5,8,1,4,"A","=",33093],[3,5,9,2,4,"S","-",33203],[3,5,9,1,18,"R","+",33217],[3,5,9,1,19,"A","-",33251],[3,5,9,2,4,"A","#",33280],[3,5,10,2,4,"S","+",33421],[3,5,10,1,18,"R","-",33436],[3,5,10,1,14,"A","-",33477],[3,5,10,2,4,"A","+",33501],[3,5,10,2,2,"A","#",33610],[3,5,11,2,4,"S","+",33775],[3,5,11,1,18,"R","-",33797],[3,5,11,1,14,"A","=",33837],[3,5,12,2,4,"S","-",33974],[3,5,12,1,20,"R","#",34012],[3,5,12,1,4,"A","!",33999],[3,5,12,2,5,"B","!",33999],[3,5,12,1,14,"A","/",34050],[3,5,12,2,6,"B","#",34088],[3,5,13,2,4,"S","-",34218],[3,5,13,1,14,"R","+",34243],[3,5,13,1,10,"A","#",34262],[3,6,13,1,14,"S","+",34407],[3,6,13,2,2,"R","-",34443],[3,6,13,2,5,"A","-",34452],[3,6,13,1,4,"B","+",34463],[3,6,13,1,18,"A","#",34494],[3,6,13,1,14,"S","=",34669],[3,6,14,2,5,"S","+",34909],[3,6,14,1,20,"R","-",34930],[3,6,14,1,18,"A","-",34942],[3,6,14,2,5,"A","=",34975],[3,7,14,1,4,"S","-",35110],[3,7,14,2,2,"R","+",35137],[3,7,14,2,4,"A","=",35155],[3,8,14,1,4,"S","-",35290],[3,8,14,2,2,"R","+",35317],[3,8,14,2,2,"A","#",35323],[3,8,15,2,6,"S","-",35520],[3,8,15,1,14,"R","+",35547],[3,8,15,1,19,"A","#",35573],[3,9,15,1,10,"S","-",35735],[3,9,15,2,2,"R","+",35753],[3,9,15,2,2,"A","+",35787],[3,9,15,1,19,"A","!",35806],[3,9,15,2,3,"B","!",35824],[3,9,15,1,18,"A","#",35836],[3,10,15,1,10,"S","/",35995],[3,10,15,2,2,"R","/",36026],[3,10,15,1,18,"A","#",36049],[3,11,15,1,10,"S","=",36219],[3,11,16,2,1,"S","+",36373],[3,11,16,1,14,"R","-",36395],[3,11,16,1,19,"A","#",36427],[3,12,16,1,18,"S","-",36611],[3,12,16,2,3,"R","+",36646],[3,12,16,2,3,"A","-",36670],[3,12,16,1,19,"A","+",36702],[3,12,16,1,14,"A","#",36764],[3,13,16,1,18,"S","+",36989],[3,13,16,2,5,"R","-",37013],[3,13,16,2,4,"A","-",37049],[3,13,16,1,14,"B","+",37031],[3,13,16,2,4,"A","-",37071],[3,14,17,2,2,"S","-",37284],[3,14,17,1,18,"R","+",37309],[3,14,17,1,1,"A","-",37323],[3,14,17,2,4,"A","#",37338],[3,14,18,2,2,"S","+",37461],[3,14,18,1,18,"R","-",37481],[3,14,18,1,14,"A","=",37507],[3,14,19,2,2,"S","-",37633],[3,14,19,1,20,"R","+",37650],[3,14,19,1,1,"A","#",37678],[3,15,19,1,13,"S","-",37894],[3,15,19,2,7,"R","+",37916],[3,15,19,2,5,"A","#",37943],[3,15,20,2,3,"S","-",38098],[3,15,20,1,14,"R","+",38113],[3,15,20,1,19,"A","#",38143],[3,16,20,1,19,"S","=",38325],[3,16,21,2,4,"S","/",38453],[3,16,21,1,14,"R","/",38467],[3,16,21,2,6,"A","#",38527],[3,16,22,2,4,"S","-",38648],[3,16,22,1,20,"R","+",38675],[3,16,22,1,19,"A","#",38701],[3,17,22,1,14,"S","=",38894],[3,17,23,2,5,"S","+",39083],[3,17,23,1,14,"R","-",39101],[3,17,23,1,18,"A","#",39128],[3,18,23,1,6,"S","=",39360],[3,18,24,2,6,"S","+",39547],[3,18,24,1,14,"R","-",39552],[3,18,24,1,18,"A","#",39563],[3,19,24,1,10,"S","-",39757],[3,19,24,2,5,"R","+",39781],[3,19,24,2,3,"A","-",39797],[3,19,24,1,18,"A","!",39831],[3,19,24,2,3,"B","!",39856],[3,19,24,1,19,"A","-",39873],[3,19,24,2,3,"B","+",39907],[3,19,24,2,2,"A","-",39925],[3,19,24,1,1,"B","+",39929],[3,19,24,1,1,"A","-",39973],[3,19,24,2,2,"A","=",40012],[3,20,24,1,10,"S","-",40151],[3,20,24,2,2,"R","+",40179],[3,20,24,2,2,"A","-",40179],[3,20,24,1,18,"A","=",40222],[4,0,0,2,1,"S","-",43350],[4,0,0,1,7,"R","#",43367],[4,0,0,1,1,"A","-",43400],[4,0,0,2,3,"B","+",43400],[4,0,0,2,3,"A","#",43441],[4,0,1,2,1,"S","-",43580],[4,0,1,1,7,"R","+",43600],[4,0,1,1,7,"A","#",43638],[4,1,1,1,5,"S","-",43827],[4,1,1,2,5,"R","+",43854],[4,1,1,2,2,"A","-",43876],[4,1,1,1,1,"A","#",43944],[4,2,1,1,5,"S","+",44156],[4,2,1,2,5,"R","-",44171],[4,2,1,2,2,"A","-",44186],[4,2,1,1,7,"A","-",44237],[4,2,1,2,4,"A","-",44271],[4,2,1,1,14,"A","#",44307],[4,3,1,1,5,"S","-",44501],[4,3,1,2,5,"R","+",44523],[4,3,1,2,2,"A","!",44553],[4,3,1,1,1,"B","!",44570],[4,3,1,2,4,"A","-",44642],[4,3,1,1,14,"A","/",44677],[4,3,1,2,3,"B","#",44718],[4,3,2,2,2,"S","-",44884],[4,3,2,1,7,"R","+",44907],[4,3,2,1,1,"A","#",44929],[4,4,2,1,1,"S","-",45045],[4,4,2,2,5,"R","+",45068],[4,4,2,2,4,"A","-",45078],[4,4,2,1,7,"A","!",45133],[4,4,2,2,3,"B","!",45133],[4,4,2,1,14,"A","=",45176],[4,4,3,2,3,"S","+",45363],[4,4,3,1,14,"R","-",45376],[4,4,3,1,14,"A","#",45392],[4,5,3,1,7,"S","-",45561],[4,5,3,2,2,"R","+",45588],[4,5,3,2,4,"A","+",45620],[4,5,3,1,14,"B","-",45608],[4,5,3,2,5,"A","-",45668],[4,5,3,1,14,"A","-",45704],[4,5,3,2,4,"A","-",45726],[4,5,3,1,14,"A","/",45780],[4,5,3,2,6,"B","#",45820],[4,5,4,2,4,"S","-",45946],[4,5,4,1,7,"R","+",45972],[4,5,4,1,10,"A","-",45970],[4,5,4,2,2,"A","+",46021],[4,5,4,2,6,"A","-",46069],[4,5,4,1,12,"A","#",46105],[4,6,4,1,14,"S","-",46292],[4,6,4,2,5,"R","+",46306],[4,6,4,2,5,"A","#",46334],[4,6,5,2,5,"S","-",46553],[4,6,5,1,5,"R","+",46572],[4,6,5,1,12,"A","#",46590],[4,7,5,1,12,"S","-",46710],[4,7,5,2,4,"R","+",46731],[4,7,5,2,1,"A","-",46753],[4,7,5,1,5,"B","+",46753],[4,7,5,1,10,"A","-",46801],[4,7,5,2,5,"A","=",46835],[4,8,5,1,12,"S","-",46946],[4,8,5,2,4,"R","+",46971],[4,8,5,2,2,"A","#",46993],[4,8,5,1,10,"B","=",47019],[4,8,6,2,6,"S","-",47163],[4,8,6,1,2,"R","#",47181],[4,8,6,1,5,"A","#",47205],[4,9,6,1,10,"S","-",47336],[4,9,6,2,2,"R","+",47366],[4,9,6,2,4,"A","#",47385],[4,9,7,2,1,"S","-",47534],[4,9,7,1,7,"R","+",47571],[4,9,7,1,5,"A","#",47603],[4,10,7,1,5,"S","-",47817],[4,10,7,2,5,"R","+",47854],[4,10,7,2,3,"A","-",47860],[4,10,7,1,7,"A","-",47899],[4,10,7,2,2,"A","=",47943],[4,11,7,1,5,"S","-",48127],[4,11,7,2,2,"R","+",48142],[4,11,7,2,4,"A","#",48161],[4,11,7,1,14,"B","=",48180],[4,11,8,2,2,"S","-",48310],[4,11,8,1,7,"R","+",48330],[4,11,8,1,14,"A","+",48350],[4,11,9,2,2,"S","+",48552],[4,11,9,1,2,"R","-",48565],[4,11,9,1,14,"A","/",48585],[4,11,9,2,4,"B","#",48620],[4,11,10,2,2,"S","-",48711],[4,11,10,1,7,"R","+",48734],[4,11,10,1,7,"A","-",48775],[4,11,10,2,5,"A","!",48802],[4,11,10,1,7,"B","!",48822],[4,11,10,2,5,"A","-",48839],[4,11,10,1,14,"A","=",48868],[4,11,11,2,2,"S","-",49021],[4,11,11,1,7,"R","+",49036],[4,11,11,1,14,"A","+",49058],[4,11,11,1,10,"A","#",49129],[4,12,11,1,18,"S","-",49345],[4,12,11,2,5,"R","+",49366],[4,12,11,2,5,"A","-",49373],[4,12,11,1,7,"B","+",49380],[4,12,11,1,14,"A","#",49388],[4,13,11,1,18,"S","=",49553],[4,13,12,2,3,"S","#",49704],[4,13,12,1,2,"R","=",49726],[4,13,13,2,3,"S","/",49853],[4,13,13,1,2,"R","/",49889],[4,13,13,2,2,"A","+",49958],[4,13,13,2,4,"A","#",50008],[4,13,13,1,14,"B","=",50028],[4,13,14,2,3,"S","-",50170],[4,13,14,1,2,"R","#",50184],[4,13,14,1,12,"A","#",50199],[4,14,14,1,7,"S","/",50361],[4,14,14,2,2,"R","/",50377],[4,14,14,1,12,"A","#",50391],[4,15,14,1,7,"S","-",50531],[4,15,14,2,5,"R","+",50550],[4,15,14,2,4,"A","#",50597],[4,15,14,1,14,"B","=",50620],[4,15,15,2,4,"S","-",50719],[4,15,15,1,12,"R","+",50742],[4,15,15,1,7,"A","+",50763],[4,15,15,1,14,"A","-",50858],[4,15,15,2,5,"A","/",50901],[4,15,15,1,1,"B","#",50901],[4,16,15,1,14,"S","-",51106],[4,16,15,2,2,"R","+",51125],[4,16,15,2,4,"A","#",51137],[4,16,16,2,5,"S","-",51360],[4,16,16,1,5,"R","+",51393],[4,16,16,1,12,"A","-",51417],[4,16,16,2,2,"A","#",51438],[4,16,17,2,5,"S","/",51627],[4,16,17,1,5,"R","/",51653],[4,16,17,2,6,"A","#",51700],[4,16,18,2,5,"S","#",51840],[4,16,18,1,2,"R","=",51866],[4,16,19,2,5,"S","+",52062],[4,16,19,1,2,"R","-",52104],[4,16,19,1,5,"A","#",52121],[4,17,19,1,17,"S","-",52309],[4,17,19,2,7,"R","+",52329],[4,17,19,2,6,"A","#",52371],[4,17,20,2,6,"S","-",52547],[4,17,20,1,7,"R","+",52570],[4,17,20,1,1,"A","#",52572],[4,18,20,1,10,"S","-",52734],[4,18,20,2,2,"R","+",52759],[4,18,20,2,3,"A","#",52778],[4,18,21,2,1,"S","-",52910],[4,18,21,1,14,"R","+",52925],[4,18,21,1,5,"A","#",52953],[4,19,21,1,5,"S","-",53168],[4,19,21,2,5,"R","+",53174],[4,19,21,2,3,"A","-",53211],[4,19,21,1,1,"B","+",53240],[4,19,21,1,14,"A","/",53254],[4,19,21,2,4,"B","#",53278],[4,19,22,2,2,"S","+",53409],[4,19,22,1,1,"A","-",53457],[4,19,22,2,5,"A","#",53473],[4,19,22,1,1,"B","=",53495],[4,19,23,2,2,"S","-",53666],[4,19,23,1,7,"R","#",53684],[4,19,23,1,14,"A","-",53708],[4,19,23,2,3,"B","+",53733],[4,19,23,2,2,"A","-",53766],[4,19,23,1,7,"A","-",53798],[4,19,23,2,5,"A","-",53820],[4,19,23,1,7,"A","#",53876],[4,20,23,1,1,"S","-",54047],[4,20,23,2,7,"R","+",54068],[4,20,23,2,5,"A","#",54095],[4,20,24,2,3,"S","-",54250],[4,20,24,1,14,"R","+",54267],[4,20,24,1,12,"A","#",54290],[4,21,24,1,7,"S","+",54447],[4,21,24,2,2,"R","-",54476],[4,21,24,2,2,"A","=",54472],[4,22,24,1,7,"S","-",54632],[4,22,24,2,22,"R","+",54647],[4,22,24,2,6,"A","#",54677],[5,0,0,1,10,"S","/",57884],[5,0,0,2,5,"R","/",57903],[5,0,0,1,19,"A","#",57920],[5,1,0,1,10,"S","-",58052],[5,1,0,2,2,"R","+",58074],[5,1,0,2,3,"A","+",58101],[5,1,0,1,6,"A","-",58139],[5,1,0,2,3,"B","+",58173],[5,1,0,2,5,"A","-",58214],[5,1,0,1,1,"B","+",58241],[5,1,0,1,1,"A","#",58253],[5,2,0,1,10,"S","-",58414],[5,2,0,2,5,"R","+",58435],[5,2,0,2,5,"A","-",58461],[5,2,0,1,1,"B","+",58478],[5,2,0,1,6,"A","#",58496],[5,2,0,2,1,"B","=",58514],[5,3,0,1,10,"S","-",58641],[5,3,0,2,2,"R","+",58678],[5,3,0,2,4,"A","#",58705],[5,3,1,2,1,"S","-",58841],[5,3,1,1,6,"R","+",58860],[5,3,1,1,6,"A","#",58893],[5,4,1,1,6,"S","=",59064],[5,4,2,2,2,"S","-",59213],[5,4,2,1,20,"R","+",59229],[5,4,2,1,19,"A","#",59258],[5,4,2,2,5,"B","=",59290],[5,5,2,1,1,"S","/",59372],[5,5,2,2,5,"R","/",59418],[5,5,2,1,12,"A","-",59472],[5,5,2,2,4,"A","!",59484],[5,5,2,1,18,"B","!",59526],[5,5,2,2,4,"A","#",59541],[5,5,2,1,18,"B","=",59566],[5,5,3,2,3,"S","-",59702],[5,5,3,1,18,"R","+",59717],[5,5,3,1,18,"A","#",59735],[5,6,3,1,19,"S","-",59905],[5,6,3,2,5,"R","+",59927],[5,6,3,2,5,"A","#",59944],[5,6,4,2,4,"S","-",60079],[5,6,4,1,6,"R","+",60109],[5,6,4,1,18,"A","#",60130],[5,7,4,1,18,"S","-",60345],[5,7,4,2,5,"R","+",60353],[5,7,4,2,4,"A","+",60392],[5,7,4,1,12,"A","+",60430],[5,7,4,1,6,"A","#",60501],[5,8,4,1,18,"S","/",60651],[5,8,4,2,7,"R","/",60674],[5,8,4,1,10,"A","-",60705],[5,8,4,2,5,"A","+",60725],[5,8,4,2,6,"A","-",60792],[5,8,4,1,6,"A","#",60840],[5,9,4,1,18,"S","=",61016],[5,9,5,2,5,"S","-",61198],[5,9,5,1,20,"R","+",61231],[5,9,5,1,12,"A","=",61244],[5,9,6,2,5,"S","-",61413],[5,9,6,1,6,"R","#",61431],[5,9,6,1,12,"A","=",61455],[5,9,7,2,5,"S","-",61586],[5,9,7,1,6,"R","+",61606],[5,9,7,1,19,"A","#",61627],[5,10,7,1,12,"S","-",61761],[5,10,7,2,6,"R","+",61785],[5,10,7,2,6,"A","!",61806],[5,10,7,1,6,"B","!",61835],[5,10,7,2,2,"A","/",61846],[5,10,7,1,10,"B","#",61885],[5,11,7,1,12,"S","-",61962],[5,11,7,2,6,"R","+",61976],[5,11,7,2,2,"A","=",62008],[5,12,7,1,12,"S","-",62129],[5,12,7,2,7,"R","+",62150],[5,12,7,2,4,"A","=",62179],[5,13,7,1,12,"S","=",62302],[5,13,8,2,6,"S","-",62426],[5,13,8,1,20,"R","+",62455],[5,13,8,1,19,"A","#",62474],[5,14,8,1,10,"S","-",62639],[5,14,8,2,7,"R","+",62654],[5,14,8,2,2,"A","-",62668],[5,14,8,1,1,"B","+",62681],[5,14,8,1,1,"A","-",62711],[5,14,8,2,2,"A","-",62752],[5,14,8,1,6,"A","#",62783],[5,15,8,1,10,"S","-",62960],[5,15,8,2,2,"R","+",62978],[5,15,8,2,4,"A","-",62991],[5,15,8,1,18,"A","-",63051],[5,15,8,2,2,"A","#",63085],[5,15,9,2,1,"S","-",63232],[5,15,9,1,6,"R","+",63246],[5,15,9,1,19,"A","#",63263],[5,16,9,1,6,"S","=",63421],[5,16,10,2,2,"S","-",63552],[5,16,10,1,18,"R","+",63569],[5,16,10,1,1,"A","+",63596],[5,16,10,1,19,"A","-",63621],[5,16,10,2,5,"A","=",63655],[5,17,10,1,13,"S","=",63923],[5,17,11,2,3,"S","-",64081],[5,17,11,1,6,"R","+",64096],[5,17,11,1,18,"A","#",64123],[5,17,11,2,4,"B","/",64163],[5,18,11,1,19,"S","-",64283],[5,18,11,2,7,"R","+",64306],[5,18,11,2,4,"A","-",64318],[5,18,11,1,18,"A","+",64351],[5,18,11,1,18,"A","#",64428],[5,19,11,1,19,"S","-",64589],[5,19,11,2,7,"R","+",64608],[5,19,11,2,4,"A","#",64634],[5,19,12,2,4,"S","+",64784],[5,19,12,1,20,"R","-",64796],[5,19,12,1,18,"A","#",64815],[5,20,12,1,18,"S","=",65015],[5,20,13,2,5,"S","+",65189],[5,20,13,1,6,"R","-",65208],[5,20,13,1,18,"A","=",65229],[5,20,14,2,5,"S","-",65373],[5,20,14,1,20,"R","+",65399],[5,20,14,1,10,"A","-",65422],[5,20,14,2,2,"A","+",65442],[5,20,14,1,12,"A","=",65479],[5,20,15,2,5,"S","+",65688],[5,20,15,1,6,"R","-",65715],[5,20,15,1,12,"A","+",65730],[5,20,15,1,6,"A","/",65777],[5,20,15,2,4,"B","#",65809],[5,20,16,2,5,"S","/",65932],[5,20,16,1,6,"R","/",65952],[5,20,16,2,6,"A","-",65977],[5,20,16,1,10,"B","+",65977],[5,20,16,1,12,"A","#",65991],[5,21,16,1,17,"S","+",66197],[5,21,16,2,7,"R","-",66228],[5,21,16,2,4,"A","/",66249],[5,21,16,1,6,"B","#",66278],[5,22,16,1,17,"S","-",66431],[5,22,16,2,5,"R","+",66473],[5,22,16,2,2,"A","+",66489],[5,22,16,1,1,"A","-",66516],[5,22,16,2,2,"B","+",66539],[5,22,16,2,1,"A","#",66579],[5,22,17,2,6,"S","+",66774],[5,22,17,1,20,"R","-",66802],[5,22,17,1,6,"A","-",66831],[5,22,17,2,3,"A","#",66858],[5,22,18,2,6,"S","-",66989],[5,22,18,1,20,"R","+",67010],[5,22,18,1,19,"A","-",67036],[5,22,18,2,4,"A","-",67074],[5,22,18,1,6,"A","#",67118],[5,23,18,1,10,"S","-",67299],[5,23,18,2,2,"R","+",67303],[5,23,18,2,2,"A","#",67331],[5,23,19,2,1,"S","+",67500],[5,23,19,1,6,"R","-",67523],[5,23,19,1,19,"A","-",67553],[5,23,19,2,2,"A","=",67594],[5,24,19,1,6,"S","-",67755],[5,24,19,2,7,"R","+",67778],[5,24,19,2,4,"A","#",67805],[5,24,20,2,2,"S","-",67979],[5,24,20,1,18,"R","+",67996],[5,24,20,1,18,"A","#",68020]],"alerts":[{"type":"score","set":3,"from":[13,17],"to":[14,17]},{"type":"offcourt","set":4,"h":22,"a":24,"side":2,"num":22,"skill":"R","eff":"+","t":54647,"alt":null,"dummy":true}],"videoFile":"2026 02 19 同志社大学vs京都産業大学.mp4"}],"skipped":[],"settings":{"version":1,"customIndicators":[{"id":"c_cont","name":"攻撃継続率","play":"attack","type":"rate","better":"high","plus":["+","!","-"],"minus":[],"denom":[],"builtin":false},{"id":"c_ret","name":"返球率","play":"rece","type":"rate","better":"high","plus":["#","+","-"],"minus":[],"denom":[],"builtin":false},{"id":"c_srvpt","name":"サーブ得点関与","play":"serve","type":"perSet","better":"high","plus":["#","/"],"minus":["="],"denom":null,"builtin":false}],"kpis":[{"id":"demo01","team":"青嶺高校","play":"serve","indicatorId":"serve_break","target":50,"scope":"team"},{"id":"demo02","team":"青嶺高校","play":"serve","indicatorId":"serve_killps","target":2.2,"scope":"team"},{"id":"demo03","team":"青嶺高校","play":"serve","indicatorId":"serve_missps","target":3,"scope":"team"},{"id":"demo04","team":"青嶺高校","play":"rece","indicatorId":"rece_success","target":70,"scope":"team"},{"id":"demo05","team":"青嶺高校","play":"rece","indicatorId":"rece_missps","target":1.6,"scope":"team"},{"id":"demo06","team":"青嶺高校","play":"attack","indicatorId":"attack_kill","target":38,"scope":"team"},{"id":"demo07","team":"青嶺高校","play":"attack","indicatorId":"attack_killps","target":10.5,"scope":"team"},{"id":"demo08","team":"青嶺高校","play":"attack","indicatorId":"attack_missps","target":2.5,"scope":"team"},{"id":"demo09","team":"青嶺高校","play":"block","indicatorId":"block_eff","target":60,"scope":"team"},{"id":"demo10","team":"青嶺高校","play":"block","indicatorId":"block_killps","target":2.5,"scope":"team"},{"id":"demo11","team":"青嶺高校","play":"serve","indicatorId":"serve_missps","target":0.3,"scope":"小川 悠真"},{"id":"demo12","team":"青嶺高校","play":"rece","indicatorId":"rece_success","target":72,"scope":"木村 朝陽"},{"id":"demo13","team":"青嶺高校","play":"attack","indicatorId":"attack_eff","target":18,"scope":"青木 蓮"},{"id":"demo14","team":"青嶺高校","play":"attack","indicatorId":"attack_missps","target":0.4,"scope":"青木 蓮"},{"id":"demo15","team":"青嶺高校","play":"attack","indicatorId":"attack_killps","target":2.5,"scope":"江藤 大和"},{"id":"demo16","team":"青嶺高校","play":"block","indicatorId":"block_killps","target":1,"scope":"加藤 颯"},{"id":"demo17","team":"青嶺高校","play":"block","indicatorId":"block_killps","target":0.6,"scope":"石井 湊"},{"id":"demo18","team":"北辰高校","play":"attack","indicatorId":"attack_kill","target":35,"scope":"team"}],"playerGroups":{"青嶺高校":{"レギュラー":["青木 蓮","石井 湊","上田 陽向","江藤 大和","小川 悠真","加藤 颯","木村 朝陽"],"控え":["工藤 律","近藤 晴","斎藤 樹","清水 奏太","佐藤 翔","高橋 海斗","田中 隼","#14"]}},"lastTeam":"青嶺高校","evalMonths":1}}</script>
+
+<!-- ===================== 集計エンジン（画面に依存しない純粋な計算） ===================== -->
+<script id="engine">
+const PLAYS = [
+  { id:'serve',  label:'サーブ',  code:'S', evals:[['決定','#'],['相手ABキャッチ','-'],['相手速攻不可','+'],['自チームボール','/'],['ミス','=']],
+    good:['#','/','+','-','='] },
+  { id:'rece',   label:'レセ',    code:'R', evals:[['A','#'],['B','+'],['C','-'],['相手ボール','/'],['ミス','=']],
+    good:['#','+','-','/','='] },
+  { id:'attack', label:'アタック', code:'A', evals:[['決定','#'],['効果','+'],['リバウンド','!'],['相手攻撃可能','-'],['被ブロック','/'],['ミス','=']],
+    good:['#','+','!','-','/','='] },
+  { id:'block',  label:'ブロック', code:'B', evals:[['決定','#'],['タッチ','+'],['リバウンド','!'],['その他','-'],['ミス','/'],['ミス','=']],
+    good:['#','+','!','-','/','='] },
+].map(p => ({...p, evals:p.evals.map(([name,sym]) => ({name, sym}))}));
+const PLAY = Object.fromEntries(PLAYS.map(p => [p.id, p]));
+const PLAY_BY_CODE = Object.fromEntries(PLAYS.map(p => [p.code, p.id]));
+const KINDS = ['公式戦','練習試合','AB戦'];
+// VolleyStation の評価のうち、このツールの評価にまとめるもの（サーブ・レセの「!」は C 扱い）
+const EFFECT_FOLD = { S:{'!':'+'}, R:{'!':'-'} };
+// VolleyStation の選手名簿のポジション番号
+const POS_NAME = {0:'リベロ', 1:'アウトサイド', 2:'オポジット', 3:'ミドル', 4:'セッター'};
+// プレー映像：記録の時刻の何秒前から何秒後までを再生するか
+const CLIP_PRE = 7, CLIP_POST = 3;
+
+function toHalf(s){ return String(s).replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/　/g,' '); }
+function baseName(p){ return String(p).split(/[\\/]/).pop(); }
+function validYmd(y, m, d){ const t = new Date(Date.UTC(+y, +m-1, +d)); return t.getUTCFullYear()===+y && t.getUTCMonth()===+m-1 && t.getUTCDate()===+d; }
+/** ファイル名の先頭の日付（2025-10-26_… / 20251026_…） */
+function dateFromName(name){
+  const m = toHalf(baseName(name)).match(/^(\d{4})[-_.]?(\d{2})[-_.]?(\d{2})(?!\d)/);
+  return m && validYmd(m[1], m[2], m[3]) ? `${m[1]}-${m[2]}-${m[3]}` : null;
+}
+/** 記録開始日時（UTC）を日本時間の日付に */
+function jstDate(iso){ const d = new Date(iso); if(!iso || isNaN(d)) return null; return new Date(d.getTime() + 9*3600e3).toISOString().slice(0,10); }
+function personName(p){ return `${p.lastName||''} ${p.firstName||''}`.replace(/\s+/g,' ').trim(); }
+function isDummyPlayer(p){ return p.lastName === p.firstName && String(p.lastName||'').length <= 1; }   // a a, b b … は仮の名前
+/** YouTube の URL から動画ID（11文字）を取り出す */
+function ytId(url){
+  const s = String(url||'').trim(); if(!s) return null;
+  const m = s.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/);
+  if(m) return m[1];
+  return /^[A-Za-z0-9_-]{11}$/.test(s) ? s : null;
+}
+/** プレーの再生範囲（秒）。t = .vsm の時刻（0.1秒単位） */
+function clipRange(t){ if(t==null) return null; const s = t/10; return [Math.max(0, s - CLIP_PRE), s + CLIP_POST]; }
+
+/**
+ * VolleyStation のゲームデータ（.vsm を JSON として読んだもの）を、ツールで使う形にまとめる。
+ * plays: [セット, ラリー前のホーム得点, アウェー得点, 側(1=ホーム,2=アウェー), 背番号, プレー(S/R/A/B), 評価, 時刻(0.1秒)]
+ */
+function parseVsm(fileName, v){
+  if(!v || typeof v !== 'object' || !v.team || !v.team.home || !v.team.away || !v.scout || !Array.isArray(v.scout.sets))
+    return {ok:false, reason:'VolleyStation のゲームデータ（.vsm）として読めません'};
+  const id = baseName(fileName);
+  const date = dateFromName(id) || jstDate(v.startDate);
+  if(!date) return {ok:false, reason:'試合日がわかりません（ファイル名の先頭を「2025-10-26_…」にしてください）'};
+  const T = {1: v.team.home, 2: v.team.away};
+  const t1 = String(T[1].name||'').trim(), t2 = String(T[2].name||'').trim();
+  if(!t1 || !t2) return {ok:false, reason:'チーム名がありません'};
+  const roster = {1:{}, 2:{}}, dummy = {1:false, 2:false}, libero = {1:[], 2:[]};
+  for(const s of [1,2]){
+    const list = Array.isArray(T[s].players) ? T[s].players : [];
+    dummy[s] = list.length > 0 && list.every(isDummyPlayer);
+    for(const p of list){
+      const n = parseInt(p.shirtNumber, 10); if(isNaN(n)) continue;
+      roster[s][n] = [dummy[s] || isDummyPlayer(p) ? '' : personName(p), p.position ?? null];
+    }
+    libero[s] = (T[s].libero||[]).map(Number).filter(n => !isNaN(n));
+  }
+  const SIDE = {'*':1, 'a':2}, LKEY = {1:'home', 2:'away'};
+  const plays = [], alerts = [], played = {1:new Set(), 2:new Set()}, setScores = [];
+  let unknown = 0, noTime = 0;
+  const tally = {1:{blocked:0, kill:0}, 2:{blocked:0, kill:0}};
+  v.scout.sets.forEach((st, si) => {
+    const setNo = si + 1;
+    let h = 0, a = 0, prevWin = null;
+    for(const ev of (st.events||[])){
+      const pos = s => (((ev.lineup||{})[LKEY[s]]||{}).positions) || {};
+      const onCourt = (s, n) => { const on = Object.values(pos(s)).map(Number); return !on.length || on.includes(n) || libero[s].includes(n); };
+      for(const s of [1,2]) Object.values(pos(s)).forEach(n => { n = Number(n); if(!isNaN(n)) played[s].add(n); });
+      const ex = ev.exchange;
+      if(ex){
+        (ex.plays||[]).forEach((p, k) => {
+          const side = SIDE[p.team]; if(!side) return;
+          const num = parseInt(p.player, 10);
+          if(!isNaN(num)) played[side].add(num);
+          const play = PLAY_BY_CODE[p.skill]; if(!play) return;          // トス・ディグなどは使わない
+          const eff = (EFFECT_FOLD[p.skill]||{})[p.effect] || p.effect;
+          if(!PLAY[play].evals.some(e => e.sym===eff)){ unknown++; return; }
+          const t = p.time!=null && isFinite(p.time) ? Math.round(p.time) : null;
+          if(t==null) noTime++;
+          const rec = [setNo, h, a, side, isNaN(num) ? null : num, p.skill, eff, t];
+          plays.push(rec);
+          if(p.skill==='A' && eff==='/') tally[side].blocked++;
+          if(p.skill==='B' && eff==='#') tally[side].kill++;
+          if(isNaN(num)) return;
+          const at = {set:setNo, h, a, side, num, skill:p.skill, eff, t};
+          // コードに書かれたチーム・背番号（a で始まると相手側）。記録と違い、そちらの選手も出場中なら控えておく
+          let alt = null;
+          const cm = (p.skill==='S' || p.skill==='A') ? String(p.code||'').match(/^([a*]?)(\d+)/) : null;
+          if(cm){ const as = cm[1]==='a' ? 2 : 1, an = +cm[2]; if(as !== side && onCourt(as, an)) alt = {side:as, num:an}; }
+          const inRoster = roster[side][num] !== undefined;
+          if(dummy[side] ? !inRoster : !onCourt(side, num)) alerts.push({type:'offcourt', ...at, alt, dummy:dummy[side]});
+          else if(!inRoster) alerts.push({type:'roster', ...at});
+          else if(alt && p.skill==='A') alerts.push({type:'team', ...at, alt});
+          if(p.skill==='S' && k===0){
+            const p1 = pos(side)['1'];
+            if(prevWin && prevWin !== side) alerts.push({type:'serve', ...at, why:'turn'});
+            else if(p1 != null && Number(p1) !== num && !dummy[side]) alerts.push({type:'serve', ...at, why:'rotation', expect:Number(p1)});
+          }
+        });
+        if(ex.point === '*'){ h++; prevWin = 1; } else if(ex.point === 'a'){ a++; prevWin = 2; }
+      }
+      const sc = ev.score || {};
+      if(isFinite(sc.home) && isFinite(sc.away) && (sc.home !== h || sc.away !== a)){
+        alerts.push({type:'score', set:setNo, from:[h,a], to:[sc.home, sc.away]});
+        h = sc.home; a = sc.away;
+      }
+    }
+    const rec = st.score && isFinite(st.score.home) && isFinite(st.score.away) ? [st.score.home, st.score.away] : [h, a];
+    if(rec[0] || rec[1]) setScores.push(rec);
+  });
+  for(const [x,y] of [[1,2],[2,1]]) if(tally[x].blocked !== tally[y].kill) alerts.push({type:'block', side:x, blocked:tally[x].blocked, kill:tally[y].kill});
+  if(unknown) alerts.push({type:'unknown', count:unknown});
+  if(noTime) alerts.push({type:'notime', count:noTime});
+  const sets1 = setScores.filter(([x,y]) => x > y).length, sets2 = setScores.filter(([x,y]) => y > x).length;
+  const vp = v.scout.video && v.scout.video.path ? baseName(v.scout.video.path) : '';
+  return {ok:true, match:{ id, file:fileName, date, t1, t2, isAB: t1===t2, sets1, sets2, setScores, roster, dummy, libero,
+    played:{1:[...played[1]].sort((x,y)=>x-y), 2:[...played[2]].sort((x,y)=>x-y)}, plays, alerts, videoFile: vp }};
+}
+
+/** 試合リストの内容（試合区分・YouTube URL・メモ）を合わせ、画面で使う形にする */
+function expandMatch(c, entry){
+  const e = entry || {};
+  const kind = c.isAB ? 'AB戦' : (KINDS.includes(e.kind) ? e.kind : '未設定');
+  const empty = () => { const o = {}; PLAYS.forEach(p => { o[p.id] = {}; p.evals.forEach(x => o[p.id][x.sym] = 0); }); return o; };
+  const sides = {1:[], 2:[]}, idx = {1:new Map(), 2:new Map()};
+  for(const s of [1,2]){
+    const nums = new Set(c.played[s]);
+    c.plays.forEach(p => { if(p[3]===s && p[4]!=null) nums.add(p[4]); });
+    for(const n of [...nums].sort((x,y)=>x-y)){
+      const r = (c.roster[s]||{})[n] || ['', null];
+      const name = c.dummy[s] ? '' : r[0];
+      const pl = {num:String(n), key: name || '#'+n, name, pos: POS_NAME[r[1]] || '', counts: empty()};
+      sides[s].push(pl); idx[s].set(n, pl);
+    }
+  }
+  for(const p of c.plays){
+    const pl = p[4]!=null ? idx[p[3]].get(p[4]) : null; if(!pl) continue;
+    pl.counts[PLAY_BY_CODE[p[5]]][p[6]]++;
+  }
+  // 1本もプレーがなくても、コートに入った選手は出場（0本）として数える
+  return {...c, kind, month: c.date.slice(0,7), yt: ytId(e.youtube), youtube: e.youtube || '', memo: e.memo || '', sides, idx};
+}
+
+/** チーム視点の試合情報 */
+function perspective(m, team){
+  if(m.isAB) return { isAB:true, opp:'AB戦', mySides:[1,2], my:null, op:null, result:null, scores:m.setScores, pf:null, pa:null };
+  const me1 = m.t1 === team;
+  const my = me1 ? m.sets1 : m.sets2, op = me1 ? m.sets2 : m.sets1;
+  const scores = m.setScores.map(([a,b]) => me1 ? [a,b] : [b,a]);
+  const pf = scores.reduce((s,x)=>s+x[0],0), pa = scores.reduce((s,x)=>s+x[1],0);
+  return { isAB:false, opp: me1 ? m.t2 : m.t1, mySides:[me1?1:2], my, op, result: my>op?'W':my<op?'L':'D', scores, pf, pa };
+}
+function teamsOf(matches){
+  const c = {}; matches.forEach(m => { c[m.t1]=(c[m.t1]||0)+1; if(m.t2!==m.t1) c[m.t2]=(c[m.t2]||0)+1; });
+  return Object.keys(c).sort((a,b)=>c[b]-c[a] || a.localeCompare(b,'ja'));
+}
+function filterMatches(matches, team, f){
+  return matches.filter(m => (m.t1===team || m.t2===team) && (!f.kind || m.kind===f.kind))
+    .sort((a,b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+}
+/** チームのスタッツ行（選手×試合）。選手は .vsm の名前で同じ人とみなす（背番号が変わっても引き継がれる） */
+function teamRows(matches, team){
+  const rows = [], sides = [];
+  for(const m of matches){
+    const ps = perspective(m, team);
+    for(const side of ps.mySides){
+      sides.push({m, side});
+      for(const p of m.sides[side]) rows.push({m, side, key:p.key, label:p.name || '#'+p.num, pos:p.pos, num:p.num, counts:p.counts});
+    }
+  }
+  return {rows, sides};
+}
+function sumCounts(rows){
+  const c = {}; PLAYS.forEach(p => { c[p.id] = {}; p.evals.forEach(e => c[p.id][e.sym]=0); });
+  for(const r of rows) for(const p of PLAYS) for(const e of p.evals) c[p.id][e.sym] += r.counts[p.id][e.sym]||0;
+  return c;
+}
+function totalOf(play, cp){ return PLAY[play].evals.reduce((s,e)=>s+(cp[e.sym]||0),0); }
+/** 試合のセット数（勝ったセット＋負けたセット。なければ得点の入っているセット数） */
+function setsOf(m){ const n = (m.sets1||0) + (m.sets2||0); return n > 0 ? n : m.setScores.length; }
+/** 指標の計算：率=(足す−引く)/分母（未指定なら全本数）、1セット・1試合あたり=(足す−引く)/出場セット数・試合数 */
+function calcIndicator(ind, counts, games, sets){
+  const cp = counts[ind.play];
+  const num = ind.plus.reduce((s,x)=>s+(cp[x]||0),0) - ind.minus.reduce((s,x)=>s+(cp[x]||0),0);
+  if(ind.type === 'perGame') return games > 0 ? num / games : null;
+  if(ind.type === 'perSet') return sets > 0 ? num / sets : null;
+  const den = ind.denom && ind.denom.length ? ind.denom.reduce((s,x)=>s+(cp[x]||0),0) : totalOf(ind.play, cp);
+  return den > 0 ? num / den : null;
+}
+function indicatorCount(ind, counts){
+  const cp = counts[ind.play];
+  return ind.plus.reduce((s,x)=>s+(cp[x]||0),0) - ind.minus.reduce((s,x)=>s+(cp[x]||0),0);
+}
+/** 表示単位（率は%） */
+function dispValue(ind, v){ return v==null ? null : (ind.type==='rate' ? v*100 : v); }
+const UNIT = {perSet:'本/セット', perGame:'本/試合', rate:'%'};
+const TYPE_NAME = {rate:'率', perSet:'1セットあたりの本数', perGame:'1試合あたりの本数'};
+function achievement(ind, actualDisp, target){
+  if(actualDisp==null || target==null || target==='') return null;
+  if(ind.better === 'low'){ if(actualDisp === 0) return Infinity; return target / actualDisp; }
+  if(target === 0) return null;
+  return actualDisp / target;
+}
+function builtinIndicators(){
+  const L = [];
+  const add = (play,id,name,plus,minus,type,better,denom=null) => L.push({id:`${play}_${id}`, play, name, plus, minus, denom, type, better, builtin:true});
+  // 本数系：1セットあたり（画面に表示）
+  for(const p of PLAYS) add(p.id,'perset','1セット平均本数', p.evals.map(e=>e.sym), [], 'perSet', 'high');
+  const KILL = {serve:['#'], attack:['#'], block:['#']}, MISS = {serve:['='], rece:['='], attack:['='], block:['/','=']};
+  for(const p of PLAYS){
+    if(KILL[p.id]) add(p.id,'killps','決定本数',KILL[p.id],[],'perSet','high');
+    add(p.id,'missps','ミス本数',MISS[p.id],[],'perSet','low');
+  }
+  // 本数系：1試合あたり（KPIでのみ選べる。カード・表には出さない）
+  for(const p of PLAYS){
+    add(p.id,'per','1試合平均本数', p.evals.map(e=>e.sym), [], 'perGame', 'high');
+    if(KILL[p.id]) add(p.id,'killpg','決定本数（1試合あたり）',KILL[p.id],[],'perGame','high');
+    add(p.id,'misspg','ミス本数（1試合あたり）',MISS[p.id],[],'perGame','low');
+  }
+  L.forEach(i => { if(i.type==='perGame') i.hidden = true; });
+  add('serve','kill','決定率',['#'],[],'rate','high');
+  add('serve','break','崩し率',['#','/','+'],[],'rate','high');
+  add('serve','miss','ミス率',['='],[],'rate','low');
+  add('rece','success','成功率',['#','+'],[],'rate','high');
+  add('rece','a','Aパス率',['#'],[],'rate','high');
+  add('rece','lost','相手ボール率',['/'],[],'rate','low');
+  add('rece','miss','ミス率',['='],[],'rate','low');
+  add('attack','kill','決定率',['#'],[],'rate','high');
+  add('attack','eff','効果率',['#'],['/','='],'rate','high');
+  add('attack','blocked','被ブロック率',['/'],[],'rate','low');
+  add('attack','miss','ミス率',['='],[],'rate','low');
+  add('block','kill','決定率',['#'],[],'rate','high');
+  add('block','eff','有効率',['#','+'],[],'rate','high');
+  add('block','miss1','ミス(/)率',['/'],[],'rate','low');
+  add('block','miss2','ミス(=)率',['='],[],'rate','low');
+  const order = id => PLAYS.findIndex(p => p.id===id);
+  return L.sort((a,b) => order(a.play) - order(b.play));
+}
+function formulaText(ind){
+  const nm = s => { const e = PLAY[ind.play].evals.find(x=>x.sym===s); return e ? `${e.name}(${s})` : s; };
+  let t = ind.plus.map(nm).join(' + ') || '0';
+  if(ind.minus.length) t += ' − ' + ind.minus.map(nm).join(' − ');
+  if(ind.plus.length + ind.minus.length > 1) t = `(${t})`;
+  if(ind.type === 'perGame') return `${t} ÷ 出場試合数`;
+  if(ind.type === 'perSet') return `${t} ÷ 出場セット数`;
+  return `${t} ÷ ${ind.denom && ind.denom.length ? '(' + ind.denom.map(nm).join(' + ') + ')' : '全本数'}`;
+}
+/** 日付を n カ月さかのぼる（同じ日。存在しない日は月末に合わせる） */
+function shiftMonths(ymd, n){
+  const [y,m,d] = ymd.split('-').map(Number);
+  const last = new Date(Date.UTC(y, m-1-n+1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m-1-n, Math.min(d, last))).toISOString().slice(0,10);
+}
+function addDays(ymd, n){ const [y,m,d] = ymd.split('-').map(Number); return new Date(Date.UTC(y, m-1, d+n)).toISOString().slice(0,10); }
+/** KPIの評価期間：対象試合の最新日から months カ月（0=全期間）。開始日 ≦ 試合日 ≦ 最新日 */
+function evalWindow(matches, months){
+  if(!matches.length) return null;
+  const end = matches.reduce((a,m) => m.date > a ? m.date : a, '');
+  if(!months){ const first = matches.reduce((a,m) => m.date < a ? m.date : a, end); return {months:0, start:first, end, fn: () => true}; }
+  const start = addDays(shiftMonths(end, months), 1);
+  return {months, start, end, fn: m => m.date >= start && m.date <= end};
+}
+/** スコアボード（AB戦は除外） */
+function scoreboard(matches, team){
+  let w=0,l=0,sw=0,sl=0,pf=0,pa=0;
+  for(const m of matches){
+    const ps = perspective(m, team); if(ps.isAB) continue;
+    if(ps.result==='W') w++; else if(ps.result==='L') l++;
+    sw += ps.my; sl += ps.op; pf += ps.pf; pa += ps.pa;
+  }
+  return {w,l,sw,sl,pf,pa, setRate: (sw+sl)>0 ? sw/(sw+sl) : null};
+}
+</script>
+
+<!-- ===================== 画面 ===================== -->
+<script>
+const LS_KEY = 'vsa-settings-v1';
+const IS_LOCAL = location.protocol === 'file:';     // パソコンで直接開いたとき（管理者用）。公開したページ（https）では false
+const pad2 = n => String(n).padStart(2,'0');
+const EMB = (() => { try{ return JSON.parse(document.getElementById('vsa-data').textContent); }catch(e){ return {bad:true}; } })();
+const EVAL_COLORS = ['#24499e','#2f7fd6','#7fc1ef','#6f7886','#e58a2e','#c8362e']; // 良い→悪い（validated diverging order）
+const PLAY_COLOR_MAP = {
+  serve:  {'#':0,'/':1,'+':2,'-':3,'=':5},
+  rece:   {'#':0,'+':1,'-':2,'/':4,'=':5},
+  attack: {'#':0,'+':1,'!':2,'-':3,'/':4,'=':5},
+  block:  {'#':0,'+':1,'!':2,'-':3,'/':4,'=':5},
+};
+const BUILTIN = builtinIndicators();
+
+const S = {
+  matches: [], errors: [], list: [], meta: null, adminMsg: '', adminResult: '',
+  vid: {match:'', play:'attack', effs:null, cur:null, auto:true, skip:new Set()},   // プレー映像タブ
+  settings: loadSettings(),
+  team: '', kind: '', player: '', page: 'overview',
+  groupBy: 'match', tableMode: 'player', trendInd: {}, sort: {},
+  playerSel: null,        // null = 全員、Set = 選択中
+  dismissed: false, editKpi: null, editInd: null,
+};
+
+/* ---------- settings ---------- */
+function defaultSettings(){ return {version:1, customIndicators:[], kpis:[], playerGroups:{}, lastTeam:'', evalMonths:1}; }
+function loadSettings(){
+  const emb = EMB && EMB.settings && typeof EMB.settings==='object' ? {...defaultSettings(), ...EMB.settings} : null;
+  if(!IS_LOCAL) return emb || defaultSettings();      // 公開したページは、管理者が保存した設定（KPI など）だけを使う
+  try{ const s = JSON.parse(localStorage.getItem(LS_KEY)); if(s && typeof s==='object') return {...defaultSettings(), ...s}; }catch(e){}
+  return emb || defaultSettings();                     // このブラウザで初めて開いたときは、ページに保存された設定を使う
+}
+function saveSettings(){ if(!IS_LOCAL) return; try{ localStorage.setItem(LS_KEY, JSON.stringify(S.settings)); }catch(e){} }
+function indicators(play){ const all = BUILTIN.concat(S.settings.customIndicators||[]); return play ? all.filter(i=>i.play===play) : all; }
+function indById(id){ return indicators().find(i=>i.id===id); }
+function shownIndicators(play){ return indicators(play).filter(i => !i.hidden); }
+function decimals(ind){ return ind.type==='perSet' ? 2 : 1; }
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fmt(ind, v){ if(v==null) return '—'; return ind.type==='rate' ? (v*100).toFixed(1)+'%' : v.toFixed(decimals(ind)); }
+function fmtDisp(ind, d){ if(d==null||d==='') return '—'; return ind.type==='rate' ? Number(d).toFixed(1)+'%' : Number(d).toFixed(decimals(ind))+'本'; }
+function unitTag(ind){ return ind.type==='perSet' ? '1セットあたり' : ind.type==='perGame' ? '1試合あたり' : ''; }
+function fmtAch(a){ if(a==null) return '—'; if(a===Infinity) return '達成（実績0）'; return (a*100).toFixed(1)+'%'; }
+function md(d){ return `${+d.slice(5,7)}/${+d.slice(8,10)}`; }
+function monthLabel(ym){ return `${ym.slice(0,4)}年${+ym.slice(5,7)}月`; }
+function playerLabelSel(){ if(!S.playerSel) return '全員'; return `${S.playerSel.size}人を選択`; }
+
+/* ---------- 文脈（現在のフィルタで集計対象を作る） ---------- */
+function ctx(){
+  const team = S.team;
+  const matches = team ? filterMatches(S.matches, team, {kind:S.kind}) : [];
+  const {rows: allRows, sides} = teamRows(matches, team);
+  const rows = S.playerSel ? allRows.filter(r => S.playerSel.has(r.key)) : allRows;
+  return {team, matches, allRows, rows, sides};
+}
+function playersOfTeam(){
+  const all = S.team ? filterMatches(S.matches, S.team, {}) : [];
+  const {rows} = teamRows(all, S.team);
+  const map = new Map();
+  for(const r of rows){   // 背番号・ポジションは最新の試合のもの（名前が同じなら同じ選手）
+    if(!map.has(r.key)) map.set(r.key, {key:r.key, label:r.label, pos:r.pos, num:r.num, n:0});
+    const x = map.get(r.key); x.n++; x.num = r.num; if(r.pos) x.pos = r.pos;
+  }
+  return [...map.values()].sort((a,b)=> (parseInt(a.num)||999)-(parseInt(b.num)||999) || a.label.localeCompare(b.label,'ja'));
+}
+/** 対象（チーム全体 or 選手1人）の本数と出場試合数 */
+function aggregate(C, playerKey, subsetFn){
+  const fn = subsetFn || (()=>true);
+  if(playerKey){
+    const rows = C.allRows.filter(r => r.key===playerKey && fn(r.m));
+    return {counts: sumCounts(rows), games: rows.length, sets: rows.reduce((s,r)=>s+setsOf(r.m),0)};
+  }
+  const rows = C.rows.filter(r => fn(r.m));
+  const sd = C.sides.filter(s => fn(s.m));
+  return {counts: sumCounts(rows), games: sd.length, sets: sd.reduce((s,x)=>s+setsOf(x.m),0)};
+}
+function groupsOf(C){
+  if(S.groupBy === 'month'){
+    const ms = [...new Set(C.matches.map(m=>m.month))];
+    return ms.map(ym => ({key:ym, label:monthLabel(ym), short:`${+ym.slice(5,7)}月`, last:ym+'-31', fn: m => m.month===ym}));
+  }
+  return C.matches.map(m => { const ps = perspective(m, C.team); return {key:m.id, label:`${md(m.date)} ${ps.isAB?'AB戦':ps.opp}`, short:md(m.date), last:m.date, fn: x => x.id===m.id}; });
+}
+function evalMonths(){ const v = Number(S.settings.evalMonths); return isFinite(v) && v >= 0 ? v : 1; }
+function periodName(){ const n = evalMonths(); return n ? `直近${n}カ月` : '全期間'; }
+function windowText(C){
+  const w = evalWindow(C.matches, evalMonths()); if(!w) return '';
+  return `${md(w.start)}〜${md(w.end)}（${C.matches.filter(w.fn).length}試合）`;
+}
+/** KPIの判定：評価期間の実績で達成/未達を決める。全期間は参考値 */
+function kpiEval(C, k){
+  const ind = indById(k.indicatorId); if(!ind) return null;
+  const who = k.scope==='team' ? null : k.scope;
+  const win = evalWindow(C.matches, evalMonths());
+  const rec = win ? aggregate(C, who, win.fn) : {counts:sumCounts([]), games:0, sets:0};
+  const all = aggregate(C, who);
+  const act = rec.games ? dispValue(ind, calcIndicator(ind, rec.counts, rec.games, rec.sets)) : null;
+  const allV = all.games ? dispValue(ind, calcIndicator(ind, all.counts, all.games, all.sets)) : null;
+  const target = Number(k.target);
+  const ach = achievement(ind, act, target);
+  const status = act==null || ach==null ? 'none' : (ach >= 1 ? 'ok' : 'ng');
+  const diff = act==null ? null : (ind.better==='low' ? target - act : act - target);   // ＋なら目標より良い
+  return {ind, k, win, act, allV, target, ach, status, diff, games: rec.games, sets: rec.sets};
+}
+function stamp(st){ return st==='ok' ? '<span class="stamp ok">✓ 達成</span>' : st==='ng' ? '<span class="stamp ng">✕ 未達</span>' : '<span class="stamp none">データなし</span>'; }
+function fmtDiff(ind, d){ if(d==null) return '—'; const u = ind.type==='rate' ? 'pt' : '本'; return (d>=0?'+':'−') + Math.abs(d).toFixed(decimals(ind)) + u; }
+function fmtAchShort(a){ if(a==null) return '—'; if(a===Infinity) return '∞'; return (a*100).toFixed(1)+'%'; }
+function meets(ind, v, target){ return v==null || target==null ? true : (ind.better==='low' ? v <= target : v >= target); }
+function focusPlayer(){ return S.player && S.player !== '*' ? S.player : null; }
+/** 全体の状況に出すKPI：チーム全体＋選択中の選手（「全選手」なら選手フィルタ内の全員） */
+function visibleKpis(C){
+  return (S.settings.kpis||[]).filter(k => k.team===C.team &&
+    (k.scope==='team' || (S.player==='*' ? (!S.playerSel || S.playerSel.has(k.scope)) : k.scope===S.player)));
+}
+function scopeLabel(scope){ return scope==='team' ? 'チーム全体' : scope; }
+
+/* ---------- charts ---------- */
+const CH = {};
+function destroyCharts(){ Object.keys(CH).forEach(k => { try{ CH[k].destroy(); }catch(e){} delete CH[k]; }); }
+function chart(id, cfg){
+  const el = document.getElementById(id); if(!el || !window.Chart) return;
+  CH[id] = new Chart(el, cfg);
+}
+if(window.Chart){
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  Chart.defaults.color = '#4d5e74';
+  Chart.defaults.borderColor = '#eef2f7';
+  Chart.defaults.plugins.tooltip.backgroundColor = '#0c1f38';
+  Chart.defaults.plugins.tooltip.padding = 10;
+  Chart.defaults.plugins.tooltip.cornerRadius = 8;
+  Chart.defaults.plugins.legend.labels.boxWidth = 10;
+  Chart.defaults.plugins.legend.labels.boxHeight = 10;
+  Chart.defaults.maintainAspectRatio = false;
+}
+/** 目標線のラベル（線の左端に「目標 50.0%以上」）と評価期間の網掛け */
+const kpiPlugin = {
+  id:'kpiDeco',
+  beforeDatasetsDraw(chart, args, o){
+    if(o==null || o.shadeFrom==null || o.shadeFrom<0) return;
+    const {left, right, top, bottom} = chart.chartArea, x = chart.scales.x, n = chart.data.labels.length;
+    const cur = x.getPixelForValue(o.shadeFrom), prev = o.shadeFrom>0 ? x.getPixelForValue(o.shadeFrom-1) : null;
+    const x0 = prev==null ? left : (cur+prev)/2, ctx = chart.ctx;
+    ctx.save(); ctx.fillStyle = 'rgba(47,134,222,.10)'; ctx.fillRect(x0, top, right-x0, bottom-top);
+    ctx.fillStyle = '#1f6fc4'; ctx.font = `700 10px ${Chart.defaults.font.family}`; ctx.textBaseline = 'top';
+    const t = o.shadeLabel || '評価期間'; const tw = ctx.measureText(t).width;
+    ctx.fillText(t, Math.min(x0+4, right-tw-2), top+3); ctx.restore();
+  },
+  afterDatasetsDraw(chart, args, o){
+    chart.data.datasets.forEach((ds,i) => {
+      if(!ds.targetText || chart.getDatasetMeta(i).hidden) return;
+      const {left, right, top, bottom} = chart.chartArea, y = chart.scales.y.getPixelForValue(ds.data[0]), ctx = chart.ctx;
+      if(y < top-1 || y > bottom+1) return;
+      ctx.save(); ctx.font = `700 11px ${Chart.defaults.font.family}`;
+      const w = ctx.measureText(ds.targetText).width + 12, h = 18;
+      const x = left + 4; let yy = y - h - 3; if(yy < top) yy = y + 3;
+      ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(x, yy, w, h, 4); else ctx.rect(x, yy, w, h);
+      ctx.fillStyle = '#0c1f38'; ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(ds.targetText, x+6, yy+h/2+0.5); ctx.restore();
+    });
+  }
+};
+if(window.Chart && Chart.register) Chart.register(kpiPlugin);
+/** 推移の折れ線。opt = {target, compact, titles, shadeFrom, shadeLabel} */
+function lineCfg(labels, values, ind, opt={}){
+  const hasT = opt.target!=null && opt.target!=='';
+  const T = hasT ? Number(opt.target) : null;
+  const ptColor = values.map(v => hasT && v!=null && !meets(ind, v, T) ? '#c8362e' : '#2f7fd6');
+  const ds = [{label:'実績', data: values, borderColor:'#2f7fd6', backgroundColor:'#2f7fd6', borderWidth:2, tension:.25, spanGaps:true,
+    pointRadius: values.map((v,i) => hasT && ptColor[i]==='#c8362e' ? (opt.compact?4:5) : (opt.compact?3:4)), pointHoverRadius:6,
+    pointBackgroundColor: ptColor, pointBorderColor:'#fff', pointBorderWidth:1.5}];
+  if(hasT) ds.push({label:'目標', data: labels.map(()=>T), borderColor:'#0c1f38', borderWidth:1.5, borderDash:[5,4], pointRadius:0, pointHoverRadius:0,
+    targetText:`目標 ${fmtDisp(ind, T)}${ind.type==='perSet'?'/セット':ind.type==='perGame'?'/試合':''}${ind.better==='low'?'以下':'以上'}`});
+  const tickFmt = v => ind.type==='rate' ? Math.round(v*10)/10+'%' : Math.round(v*100)/100;
+  return { type:'line', data:{labels, datasets:ds}, options:{
+    interaction:{mode:'index', intersect:false},
+    layout:{padding:{top: hasT ? 4 : 0}},
+    plugins:{ legend:{display:false},
+      kpiDeco:{shadeFrom: opt.shadeFrom, shadeLabel: opt.shadeLabel},
+      tooltip:{filter: c => c.datasetIndex===0, callbacks:{
+        title: items => opt.titles ? opt.titles[items[0].dataIndex] : items[0].label,
+        label: c => `実績 ${c.parsed.y==null?'—':fmtDisp(ind, c.parsed.y)}` + (hasT ? `（目標 ${fmtDisp(ind,T)}${ind.better==='low'?'以下':'以上'}${c.parsed.y!=null && !meets(ind,c.parsed.y,T)?' ✕未達':' ✓'}）` : '')}} },
+    scales:{
+      x:{grid:{display:false}, ticks:{maxRotation:0, autoSkip:true, font:{size: opt.compact?10:12}}},
+      y:{grace:'12%', ticks:{maxTicksLimit: opt.compact?4:6, callback: tickFmt, font:{size: opt.compact?10:12}}} } } };
+}
+function shadeIndex(groups, win){
+  if(!win || !win.months) return -1;
+  return groups.findIndex(g => g.last >= win.start);
+}
+
+/* ---------- 上部バー ---------- */
+function fillSelect(sel, opts, val){ sel.innerHTML = opts.map(([v,t]) => `<option value="${esc(v)}" ${v===val?'selected':''}>${esc(t)}</option>`).join(''); }
+function renderTopbar(){
+  const teams = teamsOf(S.matches);
+  fillSelect($('#selTeam'), teams.length ? teams.map(t=>[t,t]) : [['','（未読み込み）']], S.team);
+  const teamM = S.team ? filterMatches(S.matches, S.team, {}) : [];
+  const kinds = [...new Set([...KINDS, ...teamM.map(m=>m.kind)])];
+  fillSelect($('#selKind'), [['','すべての区分'], ...kinds.map(k=>[k,k])], S.kind);
+  const m = S.meta;
+  $('#lblData').innerHTML = m ? `<b>${esc(fmtStamp(m.updatedAt))}</b> 更新・${S.matches.length}試合` : (IS_LOCAL ? '未登録（「管理者」タブで更新）' : '未登録');
+  $('#dotData').classList.toggle('on', !!m && S.matches.length>0);
+  $('#dataStat').title = m ? `試合フォルダ：${m.matchFolder||'—'}（.vsm ${m.fileCount??'—'}件）` + (IS_LOCAL ? '\nデータは「管理者」タブで更新します' : '') : (IS_LOCAL ? '「管理者」タブでデータを更新すると、ここに更新日時が出ます' : '');
+  $('#btnPlayers').textContent = playerLabelSel() + ' ▾';
+  const isPlay = !!PLAY[S.page] || S.page==='video', isOv = S.page==='overview' && S.matches.length > 0;
+  $('#ctrlPlayer').style.display = isPlay || isOv ? '' : 'none';
+  if(isPlay || isOv){
+    const pl = playersOfTeam().filter(p => !S.playerSel || S.playerSel.has(p.key));
+    if(S.player && S.player!=='*' && !pl.some(p=>p.key===S.player)) S.player = '';
+    const name = p => p.key.startsWith('#') ? p.label : `${p.label}（#${p.num}）`;
+    if(isPlay){
+      fillSelect($('#selPlayer'), [['','全員（チーム全体）'], ...pl.map(p=>[p.key, name(p)])], focusPlayer() || '');
+    } else {
+      const nk = key => (S.settings.kpis||[]).filter(k => k.team===S.team && k.scope===key).length;
+      fillSelect($('#selPlayer'), [['','チーム全体のみ'], ['*','全選手のKPIも表示'],
+        ...pl.map(p => [p.key, name(p) + (nk(p.key) ? `・KPI ${nk(p.key)}件` : '')])], S.player);
+    }
+  }
+  const tabs = [['overview','全体の状況'], ...PLAYS.map(p=>[p.id,p.label]), ['video','プレー映像'], ...(IS_LOCAL ? [['settings','KPI・指標設定'], ['admin','管理者']] : [])];
+  $('#tabs').innerHTML = tabs.map(([id,t]) => `<button data-page="${id}" class="${S.page===id?'active':''}">${t}</button>`).join('');
+  renderPlayerPanel();
+}
+function renderPlayerPanel(){
+  const pl = playersOfTeam();
+  const groups = (S.settings.playerGroups||{})[S.team] || {};
+  const sel = S.playerSel;
+  $('#ddPanel').innerHTML = `
+    <div class="row"><button class="btn small" data-act="pall">全選択</button><button class="btn small" data-act="pnone">全解除</button>
+      <span class="spacer"></span><span class="hint">${pl.length}人</span></div>
+    ${Object.keys(groups).length ? `<div class="chips" style="margin-top:8px">${Object.keys(groups).map(g=>`<span class="chip" data-group="${esc(g)}">${esc(g)}</span>`).join('')}</div>` : ''}
+    <div class="dd-list">${pl.length ? pl.map(p=>`<label><input type="checkbox" data-pkey="${esc(p.key)}" ${!sel||sel.has(p.key)?'checked':''}>
+       <span>${esc(p.label)}</span><span class="pos">#${esc(p.num)} ${esc(p.pos)}</span></label>`).join('') : '<div class="empty">試合データを読み込むと表示されます</div>'}</div>
+    ${IS_LOCAL ? '<div class="row"><input type="text" id="grpName" placeholder="グループ名（例：レギュラー）" style="flex:1;min-width:0"><button class="btn small primary" data-act="gsave">グループ保存</button></div>' : ''}`;
+}
+
+/* ---------- 画面描画 ---------- */
+function render(){
+  if(!IS_LOCAL && (S.page==='settings' || S.page==='admin')) S.page = 'overview';
+  destroyCharts();
+  renderTopbar();
+  renderBanners();
+  const el = $('#page'), isVid = S.page === 'video' && S.matches.length > 0;
+  $('#vlayout').classList.toggle('video', isVid);
+  $('#vidStage').hidden = !isVid;
+  if(!isVid) ytStop();
+  hdrHeight();
+  if(S.page === 'settings'){ el.innerHTML = pageSettings(); afterSettings(); return; }
+  if(S.page === 'admin'){ el.innerHTML = pageAdmin(); afterAdmin(); return; }
+  if(!S.matches.length){ el.innerHTML = S.meta
+    ? `<div class="welcome card"><h2>登録されたデータに試合がありません</h2><p>${IS_LOCAL ? '「管理者」タブで選んだ試合フォルダに、読み込める .vsm がありませんでした。上に表示している理由を確認して、「管理者」タブで更新し直してください。' : '管理者がデータを更新して公開すると、ここに表示されます。'}</p></div>`
+    : pageWelcome(); return; }
+  const C = ctx();
+  if(S.page === 'overview'){ el.innerHTML = pageOverview(C); afterOverview(C); }
+  else if(S.page === 'video'){ el.innerHTML = pageVideo(C); afterVideo(C); vidMark(); }
+  else { el.innerHTML = pagePlay(C, S.page); afterPlay(C, S.page); }
+}
+function hdrHeight(){ const h = document.querySelector('header.app'); if(h) document.documentElement.style.setProperty('--hdr', h.offsetHeight + 'px'); }
+function renderBanners(){
+  let h = '';
+  if(IS_LOCAL && S.errors.length && !S.dismissed){
+    h += `<div class="banner"><button class="x" data-act="dismiss" title="閉じる">×</button><b>${S.errors.length}件のファイルを読み飛ばしました</b>
+      <ul>${S.errors.map(e=>`<li><code>${esc(e.file)}</code> — ${esc(e.reason)}</li>`).join('')}</ul></div>`;
+  }
+  $('#banners').innerHTML = h;
+}
+function pageWelcome(){
+  if(!IS_LOCAL) return `<div class="welcome card"><h2>データがまだありません</h2><p>管理者がデータを更新して公開すると、ここに表示されます。</p></div>`;
+  return `<div class="welcome card">
+    <h2>データがまだ登録されていません</h2>
+    <p>このページには、「管理者」タブで取り込んだ試合データ（VolleyStation の .vsm）が保存されます。一度更新すれば、次からはこのページを開くだけで最新のデータが表示されます。</p>
+    <ol class="steps">
+      <li><b>「管理者」タブを開く</b>（Chrome / Edge）。</li>
+      <li><b>フォルダを選ぶ</b>：このページがあるフォルダ（保存先）と、.vsm を入れた試合フォルダを選びます（2回目からは選び直し不要）。</li>
+      <li><b>試合リストを入れる</b>：「試合フォルダを読み込む」で並んだ試合に、試合区分と YouTube の URL を入れます。</li>
+      <li><b>「保存して更新する」を押す</b>：最新版がこのページ（<code>${esc(SELF_NAME)}</code>）に保存され、前の版は <code>archive</code> フォルダに日付つきで残ります。</li>
+    </ol>
+    <p><button class="btn primary" data-page="admin">「管理者」タブへ</button></p>
+    <p class="hint">データはこのパソコンの中だけで処理されます。外に出るのは、管理者が書き出した公開用のコピーを自分でアップロードしたときだけです。</p>
+  </div>`;
+}
+
+/* ----- 全体の状況 ----- */
+function pageOverview(C){
+  const sb = scoreboard(C.matches, C.team);
+  const recent = C.matches.slice().reverse().filter(m=>!m.isAB).slice(0,5);
+  const kpis = visibleKpis(C);
+  const evals = kpis.map(k => kpiEval(C, k)).filter(Boolean);
+  const fp = S.player;   // '' = チーム全体のみ、'*' = 全選手、それ以外 = 選手1人
+  const cnt = st => evals.filter(e => e.status===st).length;
+  const order = {ng:0,none:1,ok:2};
+  const kpiBlock = e => {
+    const ind = e.ind, w = e.ach==null ? 0 : Math.min(1.2, e.ach===Infinity ? 1.2 : e.ach) / 1.2 * 100;
+    const cls = e.status==='ok' ? 'ok' : e.status==='ng' ? 'ng' : '';
+    return `<div class="kpi st-${e.status}">
+      <div class="top">${stamp(e.status)}<span class="name">${esc(ind.name)}</span>${unitTag(ind)?`<span class="unit-tag">${unitTag(ind)}</span>`:''}<span class="scope">${esc(scopeLabel(e.k.scope))}</span></div>
+      <div class="kv">
+        <div><div class="k">${periodName()}</div><div class="act num">${fmtDisp(ind, e.act)}</div></div>
+        <div><div class="k">目標</div><div class="v num">${fmtDisp(ind, e.target)}${ind.better==='low'?'以下':'以上'}</div></div>
+        <div><div class="k">達成率</div><div class="v num ${cls}">${fmtAchShort(e.ach)}</div></div>
+        <div><div class="k">目標との差</div><div class="v num ${cls}">${fmtDiff(ind, e.diff)}</div></div>
+      </div>
+      <div class="bar" title="黒い線＝目標（達成率100%）"><i class="${cls}" style="width:${w}%"></i><b style="left:${100/1.2}%"></b></div>
+      <div class="ref"><span>全期間 ${fmtDisp(ind, e.allV)}</span><span>評価期間の出場 ${e.games}試合・${e.sets}セット</span>${e.status==='none'?'<span>評価期間に該当データがありません</span>':''}</div>
+      <div class="spark"><canvas id="sp_${esc(e.k.id)}"></canvas></div></div>`;
+  };
+  const pinfo = key => playersOfTeam().find(p => p.key===key);
+  const groupHead = (key, n, play) => {
+    if(key==='team') return `<div class="kpi-group team">チーム全体</div>`;
+    const pi = pinfo(key);
+    let h = `<div class="kpi-group player">${esc(key)}<span>${pi && !key.startsWith('#') ? '#'+esc(pi.num)+' '+esc(pi.pos) : ''}</span>${n ? '' : '<em>このプレーのKPIはありません</em>'}</div>`;
+    if(!n){   // KPIがないプレーは、その選手の主な指標（表示中の全期間）を1行で出す
+      const a = aggregate(C, key);
+      const main = shownIndicators(play).filter(i => ['perset','kill','break','success','eff'].includes(i.id.split('_')[1])).slice(0,3);
+      h += totalOf(play, a.counts[play]) ? `<div class="pmain">${main.map(i => `${esc(i.name)} <b class="num">${fmt(i, calcIndicator(i, a.counts, a.games, a.sets))}${i.type==='perSet'?'本':''}</b>`).join('<span>・</span>')}<span class="muted">（全期間）</span></div>`
+        : `<div class="pmain muted">このプレーの記録はありません</div>`;
+    }
+    return h;
+  };
+  const panels = PLAYS.map(p => {
+    const es = evals.filter(e => e.k.play===p.id);
+    const team = es.filter(e => e.k.scope==='team').sort((a,b) => order[a.status]-order[b.status]);
+    const pkeys = fp==='*' ? [...new Set(es.filter(e=>e.k.scope!=='team').map(e=>e.k.scope))] : (fp ? [fp] : []);
+    let body = '';
+    if(es.length){
+      if(team.length) body += (pkeys.length ? groupHead('team', team.length) : '') + team.map(kpiBlock).join('');
+      for(const pk of pkeys){
+        const list = es.filter(e => e.k.scope===pk).sort((a,b) => order[a.status]-order[b.status]);
+        body += groupHead(pk, list.length, p.id) + list.map(kpiBlock).join('');
+      }
+    } else {
+      const who = fp && fp!=='*' ? fp : null;
+      const main = shownIndicators(p.id).filter(i => ['perset','kill','break','success','eff'].includes(i.id.split('_')[1])).slice(0,3);
+      const a = aggregate(C, who);
+      body = `<div class="empty">KPIが未設定です。${esc(who || 'チーム全体')}の主な指標（表示中の全期間）：</div>` + main.map(i =>
+        `<div class="row" style="justify-content:space-between;padding:3px 0"><span>${esc(i.name)}</span><b class="num">${fmt(i, calcIndicator(i, a.counts, a.games, a.sets))}</b></div>`).join('');
+    }
+    const ng = es.filter(e=>e.status==='ng').length, ok = es.filter(e=>e.status==='ok').length;
+    return `<div class="card panel ${ng?'has-ng':''}"><h3>${p.label}${es.length ? `${ng?`<span class="pill ng">未達 ${ng}</span>`:''}<span class="pill ok">達成 ${ok}/${es.length}</span>` : ''}
+      <button class="link" data-page="${p.id}">詳しく見る ›</button></h3>${body}</div>`;
+  }).join('');
+  // 表示中の対象と、選手KPIの件数
+  const teamN = evals.filter(e => e.k.scope==='team'), plN = evals.filter(e => e.k.scope!=='team');
+  const sumTxt = list => `${list.length}件中 未達 ${list.filter(e=>e.status==='ng').length}`;
+  const viewing = `<div class="viewing"><span class="k">表示</span>
+    <span class="vchip">チーム全体 <b>${sumTxt(teamN)}</b></span>
+    ${fp==='*' ? `<span class="vchip pl">全選手 <b>${sumTxt(plN)}</b></span>` : fp ? `<span class="vchip pl">${esc(fp)} <b>${plN.length ? sumTxt(plN) : 'KPI未設定'}</b></span>` : ''}
+    <span class="hint">${fp ? '' : '上部の「選手」で選ぶと、その選手のKPIも並べて表示します'}${fp && fp!=='*' && !plN.length ? 'KPI・指標設定で、対象をこの選手にしたKPIを追加できます' : ''}</span></div>`;
+  const kpiBar = `<div class="card section kpibar">
+    <div class="row">
+      <h2 style="margin:0">KPIの達成状況</h2>
+      ${evals.length ? `<span class="pill ng">未達 ${cnt('ng')}</span><span class="pill ok">達成 ${cnt('ok')}</span>${cnt('none')?`<span class="pill none">データなし ${cnt('none')}</span>`:''}` : '<span class="muted">KPIが未設定です（KPI・指標設定で登録）</span>'}
+      <span class="spacer"></span>
+      <div class="period"><span class="k">評価期間</span>${evalSelect('selEval')}<b class="num">${esc(windowText(C))}</b></div>
+      <div class="period"><span class="k">グラフ</span><div class="seg"><button data-groupby="match" class="${S.groupBy==='match'?'on':''}">試合ごと</button><button data-groupby="month" class="${S.groupBy==='month'?'on':''}">月ごと</button></div></div>
+    </div>
+    ${viewing}
+    <div class="legend-note">
+      <span>達成・未達は<b>${periodName()}</b>の実績で判定（全期間の値は参考）</span>
+      <span><i class="lg-line"></i>実績</span><span><i class="lg-dash"></i>目標値</span><span><i class="lg-ng"></i>目標に届かなかった点</span>${evalMonths()?'<span><i class="lg-shade"></i>評価期間</span>':''}
+    </div>
+  </div>`;
+  const list = C.matches.slice().reverse().map(m => {
+    const ps = perspective(m, C.team);
+    const res = ps.isAB ? '<span class="badge ab">AB戦</span>' : ps.result==='W' ? '<span class="badge w">勝</span>' : ps.result==='L' ? '<span class="badge l">敗</span>' : '<span class="badge l">分</span>';
+    const sets = ps.isAB ? `${m.sets1}-${m.sets2}` : `${ps.my}-${ps.op}`;
+    return `<tr><td class="l num">${m.date}</td><td class="l"><span class="badge kind">${esc(m.kind)}</span></td>
+      <td class="l">${ps.isAB ? `${esc(m.t1)}（A vs B）` : esc(ps.opp)}</td><td>${res}</td><td class="num"><b>${sets}</b></td>
+      <td class="l num muted">${ps.scores.map(s=>s.join('-')).join(', ')}</td><td class="num">${ps.isAB?'—':`${ps.pf}-${ps.pa}`}</td>
+      <td>${m.yt ? `<button class="btn small" data-vmatch="${esc(m.id)}">▶ 映像</button>` : '<span class="muted">—</span>'}</td></tr>`;
+  }).join('');
+  return `
+  <div class="card">
+    <h2>スコアボード <span class="sub">${esc(C.team)} の視点・AB戦は除外</span></h2>
+    <div class="score">
+      <div class="cell"><div class="k">勝敗</div><div class="big num">${sb.w}<small>勝</small> ${sb.l}<small>敗</small></div></div>
+      <div class="cell"><div class="k">セット（取得率）</div><div class="big num">${sb.sw}-${sb.sl}<small>${sb.setRate==null?'':(sb.setRate*100).toFixed(1)+'%'}</small></div></div>
+      <div class="cell"><div class="k">得点-失点</div><div class="big num">${sb.pf}-${sb.pa}<small>${sb.pf-sb.pa>=0?'+':''}${sb.pf-sb.pa}</small></div></div>
+      <div class="cell"><div class="k">直近スコア</div><div class="recent">${recent.length ? recent.map(m => { const ps = perspective(m, C.team);
+        return `<div class="r"><span class="badge ${ps.result==='W'?'w':'l'}">${ps.result==='W'?'勝':ps.result==='L'?'敗':'分'}</span><span class="num muted">${md(m.date)}</span><span>vs ${esc(ps.opp)}</span><b class="num">${ps.my}-${ps.op}</b><span class="num muted">(${ps.scores.map(s=>s.join('-')).join(', ')})</span></div>`; }).join('') : '<span class="empty">対象の試合がありません</span>'}</div></div>
+    </div>
+  </div>
+  ${kpiBar}
+  <div class="grid g2 section">${panels}</div>
+  <div class="card section"><h2>試合一覧 <span class="sub">${C.matches.length}試合</span></h2>
+    <div class="tbl-wrap"><table><thead><tr><th class="l">日付</th><th class="l">区分</th><th class="l">相手</th><th>結果</th><th>セット</th><th class="l">各セット</th><th>得失点</th><th>映像</th></tr></thead>
+    <tbody>${list || '<tr><td class="l muted" colspan="8">対象の試合がありません</td></tr>'}</tbody></table></div></div>`;
+}
+function afterOverview(C){
+  const kpis = visibleKpis(C);
+  const groups = groupsOf(C);
+  const win = evalWindow(C.matches, evalMonths());
+  const from = shadeIndex(groups, win);
+  for(const k of kpis){
+    const ind = indById(k.indicatorId); if(!ind) continue;
+    const vals = groups.map(g => { const a = aggregate(C, k.scope==='team'?null:k.scope, g.fn); return a.games ? dispValue(ind, calcIndicator(ind, a.counts, a.games, a.sets)) : null; });
+    chart('sp_'+k.id, lineCfg(groups.map(g=>g.short), vals, ind, {target:k.target, compact:true, titles:groups.map(g=>g.label), shadeFrom:from,
+      shadeLabel: S.groupBy==='month' ? '評価期間を含む月' : periodName()}));
+  }
+}
+function evalSelect(id){
+  const n = evalMonths();
+  return `<select id="${id}">${[[1,'直近1カ月'],[2,'直近2カ月'],[3,'直近3カ月'],[0,'全期間']].map(([v,t]) => `<option value="${v}" ${v===n?'selected':''}>${t}</option>`).join('')}</select>`;
+}
+
+/* ----- プレー別 ----- */
+function pagePlay(C, pid){
+  const p = PLAY[pid];
+  const inds = shownIndicators(pid);
+  const who = focusPlayer();
+  const a = aggregate(C, who);
+  const kpis = (S.settings.kpis||[]).filter(k => k.team===C.team && k.play===pid && k.scope===(who||'team'));
+  // KPIに使っている「1試合あたり」の指標はカードにも出す
+  const cardInds = inds.concat(kpis.map(k => indById(k.indicatorId)).filter(i => i && i.hidden && !inds.includes(i)));
+  const cards = cardInds.map(i => {
+    const v = calcIndicator(i, a.counts, a.games, a.sets);
+    const k = kpis.find(x => x.indicatorId===i.id);
+    let kp = '', st = '';
+    if(k){ const e = kpiEval(C, k); st = 'st-' + e.status;
+      kp = `<div class="kp">${stamp(e.status)}<span>${periodName()} <b class="num">${fmtDisp(i, e.act)}</b> ／ 目標 ${fmtDisp(i,k.target)}${i.better==='low'?'以下':'以上'} ／ ${fmtAchShort(e.ach)}</span></div>`; }
+    return `<div class="icard ${i.builtin?'':'custom'} ${st}"><div class="n">${esc(i.name)}${i.better==='low'?'<span class="hint">（低いほど良い）</span>':''}</div>
+      <div class="v num">${fmt(i, v)}${i.type!=='rate'&&v!=null?`<small class="unit">${UNIT[i.type]}</small>`:''}</div><div class="f">${esc(formulaText(i))}</div>
+      ${i.type!=='rate'?`<div class="f">合計 <b class="num">${indicatorCount(i, a.counts)}</b>本 ／ ${a.sets}セット ／ ${a.games}試合（1試合あたり ${a.games?(indicatorCount(i,a.counts)/a.games).toFixed(1):'—'}本）</div>`:''}${kp}</div>`;
+  }).join('');
+  const total = totalOf(pid, a.counts[pid]);
+  const trendId = S.trendInd[pid] && cardInds.some(i=>i.id===S.trendInd[pid]) ? S.trendInd[pid] : inds.find(i=>i.type==='rate').id;
+  S.trendInd[pid] = trendId;
+  return `
+  <div class="row" style="margin-bottom:12px">
+    <h2 style="margin:0;font-size:18px;color:var(--navy)">${p.label}</h2>
+    <span class="muted">${esc(who ? who : 'チーム全体')} ／ ${C.matches.length}試合 ／ 出場 ${a.games}試合・${a.sets}セット ／ 総本数 <b class="num">${total}</b></span>
+    <span class="spacer"></span>
+    <span class="hint">集計単位</span>
+    <div class="seg"><button data-groupby="match" class="${S.groupBy==='match'?'on':''}">試合ごと</button><button data-groupby="month" class="${S.groupBy==='month'?'on':''}">月ごと</button></div>
+  </div>
+  <div class="icards">${cards}</div>
+  <div class="grid g2 section">
+    <div class="card"><h2>評価の内訳 <span class="sub">本数の積み上げ（良い評価が下）</span></h2><div class="chartbox"><canvas id="chBreak"></canvas></div></div>
+    <div class="card"><h2>指標の推移
+      <select id="selTrend" style="margin-left:auto;min-width:160px">${cardInds.map(i=>`<option value="${esc(i.id)}" ${i.id===trendId?'selected':''}>${esc(i.name)}</option>`).join('')}</select></h2>
+      <div class="chartbox"><canvas id="chTrend"></canvas></div>
+      <div class="legend-note"><span><i class="lg-line"></i>実績</span><span><i class="lg-dash"></i>目標値（KPIがある指標のみ）</span><span><i class="lg-ng"></i>目標に届かなかった点</span></div></div>
+  </div>
+  <div class="card section">
+    <h2>${S.tableMode==='player'?'選手別':'試合別'}の表
+      <div class="seg" style="margin-left:auto"><button data-tmode="player" class="${S.tableMode==='player'?'on':''}">選手別</button><button data-tmode="match" class="${S.tableMode==='match'?'on':''}">${S.groupBy==='month'?'月別':'試合別'}</button></div></h2>
+    ${playTable(C, pid, inds)}
+  </div>`;
+}
+/** 表の本数を押すと、そのプレーの映像へ（月ごとの表は試合を決められないので数字だけ） */
+function vidCell(pid, sym, n, o){
+  if(!n || (S.tableMode !== 'player' && S.groupBy === 'month')) return n;
+  const d = {play:pid, effs:[sym], player:o.player||'', match:o.match||''};
+  return `<button class="vlink" data-vgo="${esc(JSON.stringify(d))}" title="このプレーの映像を見る">${n}</button>`;
+}
+function playTable(C, pid, inds){
+  const p = PLAY[pid];
+  let rows = [];
+  if(S.tableMode === 'player'){
+    const pl = playersOfTeam().filter(x => !S.playerSel || S.playerSel.has(x.key));
+    rows = pl.map(x => { const a = aggregate(C, x.key); return {k:x.key, label:x.label, sub: x.key.startsWith('#') ? '' : '#'+x.num, ...a}; })
+      .filter(r => r.games>0);
+  } else {
+    rows = groupsOf(C).map(g => ({k:g.key, label:g.label, sub:'', ...aggregate(C, focusPlayer(), g.fn)}));
+  }
+  const cols = [
+    {id:'label', t: S.tableMode==='player'?'選手':(S.groupBy==='month'?'月':'試合'), l:true, v:r=>r.label},
+    {id:'games', t:'出場試合', v:r=>r.games},
+    {id:'sets', t:'セット', v:r=>r.sets},
+    {id:'total', t:'本数', v:r=>totalOf(pid, r.counts[pid])},
+    ...p.evals.map(e => ({id:'e'+e.sym, t:`${e.name}<span class="sym"> ${e.sym}</span>`, v:r=>r.counts[pid][e.sym], vid:e.sym})),
+    ...inds.map(i => ({id:'i'+i.id, t:esc(i.name), v:r=>calcIndicator(i, r.counts, r.games, r.sets), f:v=>fmt(i,v)})),
+  ];
+  const sk = S.sort[pid+S.tableMode];
+  if(sk){ const c = cols.find(c=>c.id===sk.id); if(c) rows.sort((a,b) => { const x=c.v(a), y=c.v(b);
+    if(x==null) return 1; if(y==null) return -1; return (typeof x==='string' ? x.localeCompare(y,'ja') : x-y) * sk.dir; }); }
+  const tot = aggregate(C, S.tableMode==='player' ? null : focusPlayer());
+  const totRow = {label:'合計', ...tot};
+  if(!rows.length) return '<div class="empty">対象のデータがありません</div>';
+  return `<div class="tbl-wrap" style="max-height:520px"><table><thead><tr>${cols.map(c=>`<th class="sort ${c.l?'l':''}" data-sort="${c.id}">${c.t}${sk&&sk.id===c.id?(sk.dir>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r => `<tr class="${S.tableMode==='player'&&focusPlayer()===r.k?'hl':''}">${cols.map(c => c.l
+      ? `<td class="l">${esc(r.label)} <span class="muted" style="font-size:11px">${esc(r.sub)}</span></td>`
+      : `<td class="num">${c.vid ? vidCell(pid, c.vid, c.v(r), S.tableMode==='player' ? {player:r.k} : {player:focusPlayer()||'', match:r.k}) : c.f ? c.f(c.v(r)) : c.v(r)}</td>`).join('')}</tr>`).join('')}</tbody>
+    <tfoot><tr>${cols.map(c => c.l ? `<td class="l">${S.tableMode==='player'?'チーム合計':'合計'}</td>` : `<td class="num">${c.vid ? vidCell(pid, c.vid, c.v(totRow), {player: S.tableMode==='player' ? '' : focusPlayer()||''}) : c.f ? c.f(c.v(totRow)) : c.v(totRow)}</td>`).join('')}</tr></tfoot>
+  </table></div>`;
+}
+function afterPlay(C, pid){
+  const p = PLAY[pid];
+  const groups = groupsOf(C);
+  const who = focusPlayer();
+  const aggs = groups.map(g => aggregate(C, who, g.fn));
+  const order = p.good.map(s => p.evals.find(e=>e.sym===s));
+  chart('chBreak', { type:'bar', data:{ labels: groups.map(g=>g.label), datasets: order.map(e => ({
+      label:`${e.name}(${e.sym})`, data: aggs.map(a => a.counts[pid][e.sym]), backgroundColor: EVAL_COLORS[PLAY_COLOR_MAP[pid][e.sym]],
+      borderColor:'#fff', borderWidth:{top:2,bottom:0,left:0,right:0}, borderSkipped:false, maxBarThickness:42 })) },
+    options:{ interaction:{mode:'index', intersect:false},
+      plugins:{ legend:{position:'top', align:'start'}, tooltip:{callbacks:{footer: items => '計 ' + items.reduce((s,i)=>s+i.parsed.y,0) + ' 本'}} },
+      scales:{ x:{stacked:true, grid:{display:false}, ticks:{maxRotation:0, autoSkip:true}}, y:{stacked:true, beginAtZero:true, ticks:{precision:0}} } } });
+  const ind = indById(S.trendInd[pid]);
+  const k = (S.settings.kpis||[]).find(k => k.team===C.team && k.play===pid && k.indicatorId===ind.id && k.scope===(who||'team'));
+  const win = evalWindow(C.matches, evalMonths());
+  chart('chTrend', lineCfg(groups.map(g=>g.label), aggs.map(a => a.games ? dispValue(ind, calcIndicator(ind, a.counts, a.games, a.sets)) : null), ind,
+    {target: k ? k.target : null, shadeFrom: k ? shadeIndex(groups, win) : -1, shadeLabel: S.groupBy==='month' ? '評価期間を含む月' : periodName()}));
+}
+
+/* ----- KPI・指標設定 ----- */
+function pageSettings(){
+  const teams = teamsOf(S.matches);
+  const kpis = S.settings.kpis || [];
+  const ek = S.editKpi ? kpis.find(k=>k.id===S.editKpi) : null;
+  const fTeam = ek ? ek.team : (S.team || teams[0] || '');
+  const fPlay = ek ? ek.play : (S._kpiPlay || 'attack');
+  const fInds = indicators(fPlay);
+  const fInd = ek ? ek.indicatorId : (S._kpiInd && fInds.some(i=>i.id===S._kpiInd) ? S._kpiInd : fInds[0].id);
+  const savedT = S._kpiTeam && (teams.includes(S._kpiTeam)||!teams.length) ? S._kpiTeam : fTeam;
+  const plist = (() => { const keep = S.team; S.team = savedT; const r = playersOfTeam(); S.team = keep; return r; })();
+  const indSel = indById(fInd);
+  const ci = S.settings.customIndicators || [];
+  const ei = S.editInd ? ci.find(i=>i.id===S.editInd) : null;
+  const d = S._indDraft || (ei ? JSON.parse(JSON.stringify(ei)) : {name:'', play:'attack', type:'rate', better:'high', plus:[], minus:[], denom:[]});
+  S._indDraft = d;
+  const groups = S.settings.playerGroups || {};
+  const C = S.matches.length ? ctx() : null;
+  return `
+  <div class="card">
+    <h2>KPI ${ek?'<span class="badge kind">編集中</span>':''} <span class="sub">チーム × プレー × 指標 × 目標値 × 対象</span></h2>
+    <div class="form" id="kpiForm">
+      <div class="ctrl"><label>チーム</label>${teams.length ? `<select id="kTeam">${teams.map(t=>`<option ${t===savedT?'selected':''}>${esc(t)}</option>`).join('')}</select>` : `<input type="text" id="kTeam" value="${esc(savedT)}" placeholder="チーム名">`}</div>
+      <div class="ctrl"><label>プレー</label><select id="kPlay">${PLAYS.map(p=>`<option value="${p.id}" ${p.id===fPlay?'selected':''}>${p.label}</option>`).join('')}</select></div>
+      <div class="ctrl"><label>指標</label><select id="kInd">${[['率・1セットあたり', fInds.filter(i=>i.type!=='perGame')], ['1試合あたり', fInds.filter(i=>i.type==='perGame')]].map(([g,list]) => list.length ? `<optgroup label="${g}">${list.map(i=>`<option value="${esc(i.id)}" ${i.id===fInd?'selected':''}>${esc(i.name)}${i.type==='perSet'?'（/セット）':''}${i.builtin?'':'（自作）'}</option>`).join('')}</optgroup>` : '').join('')}</select></div>
+      <div class="ctrl"><label>目標値（${UNIT[indSel.type]}）・${indSel.better==='low'?'低いほど良い':'高いほど良い'}</label><input type="number" step="0.1" id="kTarget" value="${ek?esc(ek.target):''}"></div>
+      <div class="ctrl"><label>対象</label><select id="kScope"><option value="team">チーム全体</option>${plist.map(p=>`<option value="${esc(p.key)}" ${ek&&ek.scope===p.key?'selected':''}>${esc(p.label)}</option>`).join('')}</select></div>
+      <div class="ctrl"><div class="row"><button class="btn primary" data-act="kpiSave">${ek?'更新':'追加'}</button>${ek?'<button class="btn" data-act="kpiCancel">キャンセル</button>':''}</div></div>
+    </div>
+    <div class="row section"><span class="k">KPIの評価期間</span>${evalSelect('selEval2')}<span class="hint">${S.matches.length ? esc(windowText(ctx())) + '・' : ''}最新の試合日からさかのぼった期間の実績で達成/未達を判定します</span></div>
+    <div class="tbl-wrap section ktbl"><table><thead><tr><th class="l">チーム</th><th class="l">プレー</th><th class="l">指標</th><th class="l">対象</th><th class="l">判定</th><th>目標</th><th>${periodName()}</th><th>達成率</th><th>目標との差</th><th>全期間</th><th></th></tr></thead>
+      <tbody>${kpis.length ? kpis.map(k => { const ind = indById(k.indicatorId); if(!ind) return '';
+        const e = C && k.team===S.team ? kpiEval(C, k) : null; const cls = e && e.status!=='none' ? e.status : '';
+        return `<tr class="${S.editKpi===k.id?'hl':''}"><td class="l">${esc(k.team)}</td><td class="l">${PLAY[k.play].label}</td><td class="l">${esc(ind.name)}${unitTag(ind)?` <span class="unit-tag">${unitTag(ind)}</span>`:''}</td><td class="l">${esc(scopeLabel(k.scope))}</td>
+          <td class="l">${e ? stamp(e.status) : '<span class="muted">チーム選択時に表示</span>'}</td>
+          <td class="num">${fmtDisp(ind,k.target)}${ind.better==='low'?'以下':'以上'}</td><td class="num ${cls}"><b>${e?fmtDisp(ind,e.act):''}</b></td><td class="num ${cls}">${e?fmtAchShort(e.ach):''}</td>
+          <td class="num ${cls}">${e?fmtDiff(ind,e.diff):''}</td><td class="num muted">${e?fmtDisp(ind,e.allV):''}</td>
+          <td><button class="btn small" data-kedit="${esc(k.id)}">編集</button> <button class="btn small danger" data-kdel="${esc(k.id)}">削除</button></td></tr>`; }).join('')
+        : '<tr><td class="l muted" colspan="11">KPIはまだありません</td></tr>'}</tbody></table></div>
+  </div>
+
+  <div class="card section">
+    <h2>自作指標 ${ei?'<span class="badge kind">編集中</span>':''} <span class="sub">評価をチェックで選んで計算式を作る</span></h2>
+    <div class="form">
+      <div class="ctrl"><label>指標名</label><input type="text" id="iName" value="${esc(d.name)}" placeholder="例：攻撃継続率"></div>
+      <div class="ctrl"><label>プレー</label><select id="iPlay">${PLAYS.map(p=>`<option value="${p.id}" ${p.id===d.play?'selected':''}>${p.label}</option>`).join('')}</select></div>
+      <div class="ctrl"><label>種類</label><select id="iType"><option value="rate" ${d.type==='rate'?'selected':''}>率</option><option value="perSet" ${d.type==='perSet'?'selected':''}>1セットあたりの本数</option><option value="perGame" ${d.type==='perGame'?'selected':''}>1試合あたりの本数</option></select></div>
+      <div class="ctrl"><label>良し悪し</label><select id="iBetter"><option value="high" ${d.better==='high'?'selected':''}>高いほど良い</option><option value="low" ${d.better==='low'?'selected':''}>低いほど良い</option></select></div>
+    </div>
+    ${[['plus','足す評価'],['minus','引く評価'],...(d.type==='rate'?[['denom','分母（未選択なら全本数）']]:[])].map(([key,t]) => `
+      <div class="section"><div class="k" style="margin-bottom:6px">${t}</div><div class="checks">${PLAY[d.play].evals.map(e =>
+        `<label><input type="checkbox" data-ichk="${key}" value="${esc(e.sym)}" ${d[key].includes(e.sym)?'checked':''}>${esc(e.name)} <span class="sym">${esc(e.sym)}</span></label>`).join('')}</div></div>`).join('')}
+    <div class="preview">
+      <div class="hint">計算式プレビュー</div>
+      <div class="fx">${esc(d.name||'（名前未入力）')} = ${esc(formulaText(d))}</div>
+      ${C ? (() => { const a = aggregate(C, null); const v = (d.plus.length||d.minus.length) ? calcIndicator(d, a.counts, a.games, a.sets) : null; return `<div style="margin-top:4px">${esc(S.team)}（現在のフィルタ）での値：<b class="num">${fmt(d, v)}</b></div>`; })() : '<div class="hint">試合データを読み込むと値も表示します</div>'}
+    </div>
+    <div class="row section"><button class="btn primary" data-act="indSave">${ei?'指標を更新':'指標を追加'}</button>${ei?'<button class="btn" data-act="indCancel">キャンセル</button>':''}</div>
+    ${ci.length ? `<div class="tbl-wrap section"><table><thead><tr><th class="l">指標名</th><th class="l">プレー</th><th class="l">計算式</th><th class="l">良し悪し</th><th></th></tr></thead><tbody>${ci.map(i =>
+      `<tr><td class="l"><b>${esc(i.name)}</b></td><td class="l">${PLAY[i.play].label}</td><td class="l">${esc(formulaText(i))}</td><td class="l">${i.better==='low'?'低いほど良い':'高いほど良い'}</td>
+       <td><button class="btn small" data-iedit="${esc(i.id)}">編集</button> <button class="btn small danger" data-idel="${esc(i.id)}">削除</button></td></tr>`).join('')}</tbody></table></div>` : ''}
+  </div>
+
+  <div class="grid g2 section">
+    <div class="card"><h2>選手グループ</h2>
+      ${Object.keys(groups).length ? Object.entries(groups).map(([t,gs]) => Object.entries(gs).map(([g,keys]) =>
+        `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line-2)"><b>${esc(g)}</b><span class="muted">${esc(t)}・${keys.length}人</span><span class="spacer"></span><button class="btn small danger" data-gdel="${esc(t)}|${esc(g)}">削除</button></div>`).join('')).join('')
+        : '<div class="empty">選手フィルタの「グループ保存」で作成できます</div>'}
+    </div>
+    <div class="card"><h2>設定ファイル（JSON）</h2>
+      <p class="hint" style="margin-top:0">自作指標・KPI・選手グループ・前回のチームを保存します。このブラウザにも自動保存されています。</p>
+      <div class="row"><button class="btn primary" data-act="export">書き出し</button><button class="btn" data-act="import">読み込み</button><input type="file" id="inSettings" accept=".json,application/json">
+        <span class="spacer"></span><button class="btn danger" data-act="reset">初期化</button></div>
+    </div>
+  </div>`;
+}
+function afterSettings(){}
+
+/* ---------- データ読み込み（「管理者」タブが埋め込んだもの） ---------- */
+function fmtStamp(ms){
+  if(!ms) return '—';
+  const d = new Date(ms), p = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function loadEmbedded(){
+  const d = EMB;
+  if(d && d.bad){ S.errors = [{file:'このページのデータ', reason:'データを読み込めません。「管理者」タブで更新し直してください'}]; return; }
+  if(!d) return;
+  if(d.version !== 2){ S.errors = [{file:'このページのデータ', reason:'古い形式（Excel 版）のデータです。「管理者」タブで .vsm から更新し直してください'}]; return; }
+  applyData(d, true);
+}
+/** 保存されたデータ（管理者タブが書き込んだもの）を画面に反映 */
+function applyData(d, initial){
+  S.meta = d.meta || {}; S.list = d.list || [];
+  const ent = {}; S.list.forEach(e => ent[e.file] = e);
+  S.matches = (d.matches || []).map(c => expandMatch(c, ent[c.id]));
+  S.errors = (d.skipped || []).map(s => ({file:s.file, reason:s.reason})); S.dismissed = false;
+  const teams = teamsOf(S.matches);
+  if(initial || !teams.includes(S.team)) S.team = teams.includes(S.settings.lastTeam) ? S.settings.lastTeam : (teams[0] || '');
+  if(!initial){ S.kind = ''; S.player = ''; S.playerSel = null; }
+  S.vid.cur = null; S.vid.skip = new Set();
+}
+
+/* ---------- イベント ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, [data-group], [data-page]');
+  const dd = $('#ddPlayers');
+  if(!e.target.closest('#ddPlayers')) dd.classList.remove('open');
+  if(!t) return;
+  if(t.id === 'btnPlayers'){
+    dd.classList.toggle('open');
+    const r = t.getBoundingClientRect(), panel = $('#ddPanel');
+    const fitsLeft = r.left + 310 < window.innerWidth;   // 左揃えで画面内に収まるか
+    panel.style.left = fitsLeft ? '0' : 'auto'; panel.style.right = fitsLeft ? 'auto' : '0';
+    return;
+  }
+  if(t.dataset.page){ S.page = t.dataset.page; S.editKpi = null; window.scrollTo(0,0); return render(); }
+  if(t.dataset.groupby){ S.groupBy = t.dataset.groupby; return render(); }
+  if(t.dataset.tmode){ S.tableMode = t.dataset.tmode; return render(); }
+  if(t.dataset.group){
+    const keys = ((S.settings.playerGroups||{})[S.team]||{})[t.dataset.group] || [];
+    S.playerSel = new Set(keys); renderAfterFilter(); return;
+  }
+  if(t.dataset.pick) return adminPick(t.dataset.pick);
+  if(t.id === 'btnScan') return adminScan();
+  if(t.id === 'btnUpdate') return adminUpdate();
+  const act = t.dataset.act;
+  if(act === 'dismiss'){ S.dismissed = true; return renderBanners(); }
+  if(act === 'pall'){ S.playerSel = null; return renderAfterFilter(); }
+  if(act === 'pnone'){ S.playerSel = new Set(); return renderAfterFilter(); }
+  if(act === 'gsave'){
+    const name = ($('#grpName').value||'').trim(); if(!name || !S.team) return;
+    const keys = S.playerSel ? [...S.playerSel] : playersOfTeam().map(p=>p.key);
+    S.settings.playerGroups = S.settings.playerGroups || {};
+    (S.settings.playerGroups[S.team] = S.settings.playerGroups[S.team] || {})[name] = keys;
+    saveSettings(); renderPlayerPanel(); dd.classList.add('open'); return;
+  }
+  if(act === 'kpiSave'){
+    const team = ($('#kTeam').value||'').trim(), target = $('#kTarget').value;
+    if(!team || target==='' || !isFinite(Number(target))){ $('#kTarget').focus(); return; }
+    const k = {id: S.editKpi || ('k'+Date.now().toString(36)), team, play:$('#kPlay').value, indicatorId:$('#kInd').value, target:Number(target), scope:$('#kScope').value};
+    const list = S.settings.kpis = S.settings.kpis || [];
+    const i = list.findIndex(x=>x.id===k.id); if(i>=0) list[i] = k; else list.push(k);
+    S.editKpi = null; saveSettings(); return render();
+  }
+  if(act === 'kpiCancel'){ S.editKpi = null; return render(); }
+  if(t.dataset.kedit){ S.editKpi = t.dataset.kedit; const k = S.settings.kpis.find(x=>x.id===S.editKpi); S._kpiTeam = k.team; S._kpiPlay = k.play; S._kpiInd = k.indicatorId; return render(); }
+  if(t.dataset.kdel){ S.settings.kpis = S.settings.kpis.filter(k=>k.id!==t.dataset.kdel); if(S.editKpi===t.dataset.kdel) S.editKpi=null; saveSettings(); return render(); }
+  if(act === 'indSave'){
+    const d = S._indDraft; d.name = ($('#iName').value||'').trim();
+    if(!d.name){ $('#iName').focus(); return; }
+    if(!d.plus.length && !d.minus.length) return;
+    const ind = {id: S.editInd || ('c'+Date.now().toString(36)), name:d.name, play:d.play, type:d.type, better:d.better, plus:[...d.plus], minus:[...d.minus], denom: d.type==='rate' ? [...d.denom] : null, builtin:false};
+    const list = S.settings.customIndicators = S.settings.customIndicators || [];
+    const i = list.findIndex(x=>x.id===ind.id); if(i>=0) list[i] = ind; else list.push(ind);
+    S.editInd = null; S._indDraft = null; saveSettings(); return render();
+  }
+  if(act === 'indCancel'){ S.editInd = null; S._indDraft = null; return render(); }
+  if(t.dataset.iedit){ S.editInd = t.dataset.iedit; S._indDraft = null; return render(); }
+  if(t.dataset.idel){
+    const id = t.dataset.idel; const used = (S.settings.kpis||[]).filter(k=>k.indicatorId===id).length;
+    if(used && !confirm(`この指標を使うKPIが${used}件あります。KPIも一緒に削除しますか？`)) return;
+    S.settings.customIndicators = S.settings.customIndicators.filter(i=>i.id!==id);
+    S.settings.kpis = (S.settings.kpis||[]).filter(k=>k.indicatorId!==id);
+    if(S.editInd===id){ S.editInd=null; S._indDraft=null; }
+    saveSettings(); return render();
+  }
+  if(t.dataset.gdel){ const [tm,g] = t.dataset.gdel.split('|'); delete S.settings.playerGroups[tm][g]; if(!Object.keys(S.settings.playerGroups[tm]).length) delete S.settings.playerGroups[tm]; saveSettings(); return render(); }
+  if(act === 'export'){
+    const blob = new Blob([JSON.stringify(S.settings, null, 2)], {type:'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    const d = new Date(); a.download = `バレー分析_設定_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;
+    a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000); return;
+  }
+  if(act === 'import') return $('#inSettings').click();
+  if(act === 'reset'){ if(!confirm('自作指標・KPI・選手グループをすべて削除します。よろしいですか？')) return;
+    S.settings = defaultSettings(); saveSettings(); return render(); }
+});
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if(t.id === 'inSettings' && t.files[0]){
+    try{ const s = JSON.parse(await t.files[0].text()); if(!s || typeof s!=='object' || Array.isArray(s)) throw 0;
+      S.settings = {...defaultSettings(), ...s}; saveSettings();
+      const teams = teamsOf(S.matches); if(teams.includes(S.settings.lastTeam)) S.team = S.settings.lastTeam;
+      render(); }
+    catch(err){ S.errors.push({file:t.files[0].name, reason:'設定ファイル（JSON）の形式が正しくありません'}); S.dismissed=false; renderBanners(); }
+    t.value=''; return;
+  }
+  if(t.id === 'selTeam'){ S.team = t.value; S.settings.lastTeam = t.value; saveSettings(); S.kind=''; S.player=''; S.playerSel=null; S.vid.match=''; S.vid.cur=null; return render(); }
+  if(t.id === 'selKind'){ S.kind = t.value; return render(); }
+  if(t.id === 'selPlayer'){ S.player = t.value; return render(); }
+  if(t.id === 'selEval' || t.id === 'selEval2'){ S.settings.evalMonths = Number(t.value); saveSettings(); return render(); }
+  if(t.id === 'selTrend'){ S.trendInd[S.page] = t.value; return render(); }
+  if(t.dataset.pkey!=null){
+    const all = playersOfTeam().map(p=>p.key);
+    const sel = S.playerSel ? new Set(S.playerSel) : new Set(all);
+    t.checked ? sel.add(t.dataset.pkey) : sel.delete(t.dataset.pkey);
+    S.playerSel = sel.size===all.length && all.every(k=>sel.has(k)) ? null : sel;
+    renderAfterFilter(); return;
+  }
+  if(t.id === 'kTeam'){ S._kpiTeam = t.value; return render(); }
+  if(t.id === 'kPlay'){ S._kpiPlay = t.value; S._kpiInd = null; S._kpiTeam = $('#kTeam').value; return render(); }
+  if(t.id === 'kInd'){ S._kpiInd = t.value; S._kpiTeam = $('#kTeam').value; const v=$('#kTarget').value; render(); $('#kTarget').value=v; return; }
+  if(['iPlay','iType','iBetter'].includes(t.id)){
+    const d = S._indDraft; d.name = $('#iName').value;
+    if(t.id==='iPlay'){ d.play = t.value; d.plus=[]; d.minus=[]; d.denom=[]; }
+    if(t.id==='iType') d.type = t.value;
+    if(t.id==='iBetter') d.better = t.value;
+    return render();
+  }
+  if(t.dataset.ichk){
+    const d = S._indDraft; d.name = $('#iName').value; const arr = d[t.dataset.ichk];
+    const i = arr.indexOf(t.value); if(t.checked && i<0) arr.push(t.value); if(!t.checked && i>=0) arr.splice(i,1);
+    const y = window.scrollY; render(); window.scrollTo(0,y); return;
+  }
+});
+document.addEventListener('keydown', e => { if(e.key==='Escape') $('#ddPlayers').classList.remove('open'); });
+document.addEventListener('input', e => { if(e.target.id==='iName' && S._indDraft) S._indDraft.name = e.target.value; });
+document.addEventListener('click', e => {
+  const th = e.target.closest('th[data-sort]'); if(!th) return;
+  const key = S.page + S.tableMode; const cur = S.sort[key];
+  S.sort[key] = {id: th.dataset.sort, dir: cur && cur.id===th.dataset.sort ? -cur.dir : (th.dataset.sort==='label'?1:-1)};
+  render();
+});
+function renderAfterFilter(){
+  const open = $('#ddPlayers').classList.contains('open');
+  const sc = $('.dd-list') ? $('.dd-list').scrollTop : 0;
+  render();
+  if(open){ $('#ddPlayers').classList.add('open'); const l = $('.dd-list'); if(l) l.scrollTop = sc; }
+}
+
+/* ---------- プレー映像（YouTube） ---------- */
+// YouTube は埋め込み元のページの URL（リファラー）がないと再生しない（Error 153）。パソコンで直接開いたページ（file:）では埋め込めないので、YouTube を別タブで開く
+const EMBED_OK = /^https?:$/.test(location.protocol);
+const YTP = {player:null, ready:false, loading:false, waiting:[], vid:null, endAt:null, timer:null};
+function ytLink(it){ const r = clipRange(it.t); return `https://youtu.be/${it.m.yt}${r ? `?t=${Math.floor(r[0])}` : ''}`; }
+function fmtVT(ds){ if(ds==null) return '—'; const s = Math.max(0, Math.floor(ds/10)), h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60;
+  return h ? `${h}:${pad2(m)}:${pad2(x)}` : `${m}:${pad2(x)}`; }
+function effName(play, sym){ const e = PLAY[play].evals.find(x => x.sym===sym); return e ? e.name : sym; }
+/** 映像で見るプレーの一覧（上部のチーム・試合区分・選手フィルタ・選手と、このタブの条件で絞る） */
+function vidItems(C){
+  const V = S.vid, who = focusPlayer(), items = [];
+  for(const m of C.matches.slice().reverse()){   // 新しい試合から（試合の中は時間順）
+    if(V.match && m.id !== V.match) continue;
+    const ps = perspective(m, C.team);
+    m.plays.forEach((p, i) => {
+      const [set, h, a, side, num, sk, eff, t] = p;
+      if(!ps.mySides.includes(side) || PLAY_BY_CODE[sk] !== V.play) return;
+      if(V.effs && !V.effs.includes(eff)) return;
+      const pl = num!=null ? m.idx[side].get(num) : null; if(!pl) return;
+      if(who && pl.key !== who) return;
+      if(S.playerSel && !S.playerSel.has(pl.key)) return;
+      items.push({uid: m.id + '#' + i, m, set, sc: !m.isAB && side === 2 ? [a, h] : [h, a], side, pl, eff, t, opp: ps.isAB ? 'AB戦' : ps.opp});
+    });
+  }
+  return items;
+}
+const playable = it => !!(it.m.yt && it.t != null);
+function pageVideo(C){
+  const V = S.vid, items = vidItems(C); S._vidItems = items;
+  const p = PLAY[V.play];
+  const ok = items.filter(playable), skipped = items.filter(it => S.vid.skip.has(it.uid));
+  const noVid = C.matches.filter(m => !m.yt).length;
+  const effOn = s => !V.effs || V.effs.includes(s);
+  const row = it => {
+    const sk = S.vid.skip.has(it.uid), cur = S.vid.cur === it.uid;
+    const act = !it.m.yt ? '<span class="muted">映像なし</span>' : it.t==null ? '<span class="muted">時刻なし</span>'
+      : sk ? `<button class="btn small" data-vunskip="${esc(it.uid)}">戻す</button>`
+      : `${EMBED_OK ? '' : `<a class="ytl" href="${esc(ytLink(it))}" target="_blank" rel="noopener">YouTube ↗</a>`}<button class="btn small ghost" data-vskip="${esc(it.uid)}" title="このプレーを飛ばす">飛ばす</button>`;
+    return `<div class="vrow ${cur?'cur':''} ${sk?'skipped':''} ${playable(it)?'':'off'}" data-vuid="${esc(it.uid)}">
+      <div class="vplay">${playable(it) && !sk ? '▶' : ''}</div>
+      <div class="vbody"><div class="vmain"><b>${esc(it.pl.name || '#'+it.pl.num)}</b>${it.pl.name ? ` <span class="muted">#${esc(it.pl.num)}</span>` : ''}
+        <span class="veff e-${PLAY_COLOR_MAP[V.play][it.eff]}">${esc(effName(V.play, it.eff))}<span class="sym"> ${esc(it.eff)}</span></span></div>
+        <div class="vsub">${md(it.m.date)} vs ${esc(it.opp)}・第${it.set}セット ${it.sc[0]}-${it.sc[1]}・<span class="num">${fmtVT(it.t)}</span></div></div>
+      <div class="vact">${act}</div></div>`;
+  };
+  return `
+  <div class="card">
+    <h2>${p.label}の映像 <span class="sub">${esc(focusPlayer() || (S.playerSel ? playerLabelSel() : 'チーム全体'))}</span></h2>
+    <div class="vfilters">
+      <div class="ctrl"><label>試合</label><select id="vMatch"><option value="">すべての試合（${C.matches.length}）</option>${C.matches.slice().reverse().map(m => { const ps = perspective(m, C.team);
+        return `<option value="${esc(m.id)}" ${V.match===m.id?'selected':''}>${md(m.date)} ${esc(ps.isAB?'AB戦':'vs '+ps.opp)}${m.yt?'':'（映像なし）'}</option>`; }).join('')}</select></div>
+      <div class="ctrl"><label>プレー</label><div class="seg">${PLAYS.map(x => `<button data-vplay="${x.id}" class="${x.id===V.play?'on':''}">${x.label}</button>`).join('')}</div></div>
+    </div>
+    <div class="ctrl" style="margin-top:10px"><label>評価</label><div class="echips">
+      <button class="echip ${!V.effs?'on':''}" data-veff="*">すべて</button>
+      ${p.good.map(s => `<button class="echip ${V.effs && effOn(s)?'on':''}" data-veff="${esc(s)}">${esc(effName(V.play, s))}<span class="sym"> ${esc(s)}</span></button>`).join('')}</div></div>
+    <div class="vcount"><b class="num">${items.length}</b>本<span class="muted">（再生できる ${ok.length}本${skipped.length ? `・飛ばした ${skipped.length}本` : ''}）</span>
+      ${skipped.length ? '<button class="btn small" data-vact="unskipall">飛ばしたプレーを戻す</button>' : ''}
+      ${ok.length ? `<button class="btn small primary" data-vact="playall">最初から再生</button>` : ''}</div>
+    ${noVid ? `<p class="hint" style="margin:6px 0 0">映像（YouTube URL）が登録されていない試合が ${noVid}件あります。その試合のプレーは一覧に出ますが、再生できません。</p>` : ''}
+    <div class="vlist">${items.length ? items.map(row).join('') : '<div class="empty">条件に合うプレーがありません</div>'}</div>
+  </div>`;
+}
+function afterVideo(){ vidNow(); }
+function vidCur(){ return (S._vidItems||[]).find(it => it.uid === S.vid.cur) || null; }
+function vidNow(){
+  const el = $('#vidNow'); if(!el) return;
+  const it = vidCur();
+  if(!it){ el.innerHTML = `<span class="muted">一覧のプレーを押すと、${EMBED_OK ? 'ここで' : 'YouTube で'}記録の時刻の${CLIP_PRE}秒前から${CLIP_POST}秒後までを再生します。</span>`; return; }
+  el.innerHTML = `<div class="vnow-main"><b>${esc(it.pl.name || '#'+it.pl.num)}</b>${it.pl.name ? ` <span class="muted">#${esc(it.pl.num)}</span>` : ''}
+    <span class="veff e-${PLAY_COLOR_MAP[S.vid.play][it.eff]}">${esc(PLAY[S.vid.play].label)} ${esc(effName(S.vid.play, it.eff))}</span></div>
+    <div class="vsub">${md(it.m.date)} vs ${esc(it.opp)}・第${it.set}セット ${it.sc[0]}-${it.sc[1]}${it.m.yt && it.t!=null ? `・<a class="ytl" href="${esc(ytLink(it))}" target="_blank" rel="noopener">YouTube で開く ↗</a>` : ''}</div>`;
+}
+function vidMark(){
+  document.querySelectorAll('.vrow.cur').forEach(r => r.classList.remove('cur'));
+  const r = document.querySelector(`.vrow[data-vuid="${CSS.escape(S.vid.cur||'')}"]`);
+  if(r){ r.classList.add('cur'); const box = r.getBoundingClientRect(); if(box.top < 0 || box.bottom > window.innerHeight) r.scrollIntoView({block:'nearest'}); }
+}
+function ytMsg(html){ const el = $('#ytMsg'); if(!el) return; el.innerHTML = html || ''; el.hidden = !html; }
+function ytEnsure(cb){
+  if(YTP.ready) return cb();
+  YTP.waiting.push(cb);
+  if(YTP.loading) return;
+  YTP.loading = true;
+  const make = () => {
+    YTP.player = new YT.Player('ytPlayer', { width:'100%', height:'100%',
+      playerVars:{ playsinline:1, rel:0, modestbranding:1, origin: location.origin },
+      events:{ onReady: () => { YTP.ready = true; YTP.waiting.splice(0).forEach(f => { try{ f(); }catch(e){} }); },
+               onError: e => ytError(e && e.data) } });
+  };
+  if(window.YT && window.YT.Player) return make();
+  const prev = window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady = () => { if(typeof prev === 'function') try{ prev(); }catch(e){} make(); };
+  const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api';
+  sc.onerror = () => { YTP.loading = false; YTP.waiting = []; ytMsg('YouTube のプレーヤーを読み込めませんでした。インターネット接続を確認してください。'); };
+  document.head.appendChild(sc);
+}
+function ytError(code){
+  const allow = '（YouTube Studio の動画の詳細で「埋め込みを許可」をオンにしてください）';
+  const M = {2:'動画のIDが正しくありません。試合リストの URL を確認してください。', 5:'この動画はブラウザで再生できません。',
+    100:'動画が見つかりません。削除されたか「非公開」になっています。「限定公開」にしてください。', 101:'この動画は埋め込み再生が許可されていません' + allow, 150:'この動画は埋め込み再生が許可されていません' + allow,
+    153:'YouTube にこのページの情報（リファラー）が届いていません。公開したページから開いてください。'};
+  const it = vidCur();
+  ytMsg((M[code] || `YouTube でエラーが起きました（${esc(code)}）。`) + (it && it.m.yt ? ` <a class="ytl" href="${esc(ytLink(it))}" target="_blank" rel="noopener">YouTube で開く ↗</a>` : ''));
+  YTP.endAt = null;
+}
+function ytTimer(){
+  clearInterval(YTP.timer);
+  YTP.timer = setInterval(() => {
+    if(YTP.endAt == null || !YTP.player || typeof YTP.player.getCurrentTime !== 'function') return;
+    if(YTP.player.getCurrentTime() >= YTP.endAt){
+      YTP.endAt = null;
+      if(S.vid.auto && S.page === 'video'){ const nx = vidNeighbor(1); if(nx) return vidPlay(nx.uid); ytMsg(''); }
+      YTP.player.pauseVideo();
+    }
+  }, 200);
+}
+function ytStop(){ YTP.endAt = null; if(YTP.ready && YTP.player && YTP.player.pauseVideo) try{ YTP.player.pauseVideo(); }catch(e){} }
+/** 前後の再生できるプレー（飛ばしたものは除く） */
+function vidNeighbor(dir){
+  const items = S._vidItems || [];
+  let i = items.findIndex(it => it.uid === S.vid.cur);
+  if(i < 0) i = dir > 0 ? -1 : items.length;
+  for(let k = i + dir; k >= 0 && k < items.length; k += dir){ const it = items[k]; if(playable(it) && !S.vid.skip.has(it.uid)) return it; }
+  return null;
+}
+function vidPlay(uid){
+  const it = (S._vidItems||[]).find(x => x.uid === uid); if(!it) return;
+  S.vid.cur = uid; vidMark(); vidNow();
+  if(!it.m.yt){ ytStop(); ytMsg('この試合は YouTube の URL が登録されていません（「管理者」タブの試合リストで登録します）。'); return; }
+  const r = clipRange(it.t);
+  if(!r){ ytStop(); ytMsg('このプレーには時刻が記録されていません。'); return; }
+  if(!EMBED_OK){ window.open(ytLink(it), '_blank', 'noopener'); return; }
+  ytMsg('');
+  ytEnsure(() => {
+    YTP.endAt = r[1];
+    if(YTP.vid === it.m.yt){ YTP.player.seekTo(r[0], true); YTP.player.playVideo(); }
+    else { YTP.vid = it.m.yt; YTP.player.loadVideoById({videoId: it.m.yt, startSeconds: r[0]}); }
+    ytTimer();
+  });
+}
+function vidStage(){
+  const st = $('#vidStage'); if(!st) return;
+  st.querySelector('.vctl').hidden = !EMBED_OK;
+  if(!EMBED_OK) ytMsg(`<b>このページはパソコンで直接開いているため、映像をここに埋め込めません</b>（YouTube の仕様です）。公開したページでは、ここで再生されます。<br>いまは各プレーの「YouTube ↗」から、そのプレーの${CLIP_PRE}秒前から開けます。`);
+  $('#vAuto').checked = S.vid.auto;
+}
+
+/* ---------- 管理者タブ：.vsm の取り込みと保存 ---------- */
+// このページ自身のファイル（例：バレー分析ツール.html）に最新版を上書きし、前の版を archive に日付つきで残す
+const SELF_NAME = (() => { try{ return decodeURIComponent(location.pathname.split('/').pop()) || 'バレー分析ツール.html'; }catch(e){ return 'バレー分析ツール.html'; } })();
+const SELF_BASE = SELF_NAME.replace(/\.html?$/i, '');
+const IS_ARCHIVE = (() => { try{ return /[\/\\]archive[\/\\][^\/\\]*$/i.test(decodeURIComponent(location.pathname)); }catch(e){ return false; } })();
+const IS_PUBLIC_COPY = SELF_NAME.toLowerCase() === 'index.html';
+const ARCHIVE = 'archive', PUBLIC_DIR = '公開用', PUBLIC_FILE = 'index.html', LIST_FILE = '試合リスト.xlsx';
+const DATA_MARK = '<scr' + 'ipt id="vsa-data" type="application/json">';   // 埋め込みデータの開始（この文字列自体がファイル内で先に見つからないよう分割）
+const DATA_END = '</scr' + 'ipt>';
+const LIST_HEAD = ['vsmファイル名','試合日','対戦','試合区分','YouTube URL','メモ'];
+const A = {tool:null, matches:null, loaded:false, scan:null, xlsx:null, xlsxNote:'', edits:{}, open:{}, busy:false};
+const A_MODE = {tool:'readwrite', matches:'read'};
+const fsSupported = () => 'showDirectoryPicker' in window;
+function fileStamp(ms){ const d = new Date(ms); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}`; }
+function fmtSize(b){ return b < 1024 ? b+' B' : b < 1048576 ? (b/1024).toFixed(0)+' KB' : (b/1048576).toFixed(1)+' MB'; }
+function loadXLSX(){
+  if(window.XLSX) return Promise.resolve(true);
+  return new Promise(res => { const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+    sc.onload = () => res(!!window.XLSX); sc.onerror = () => res(false); document.head.appendChild(sc); });
+}
+// 選んだフォルダをブラウザに覚えておく（IndexedDB）
+function idbOpen(){ return new Promise((res, rej) => { const r = indexedDB.open('vsa-admin', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbDo(mode, fn){ const db = await idbOpen(); return new Promise((res, rej) => { const tx = db.transaction('h', mode); const q = fn(tx.objectStore('h')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); }); }
+async function saveHandle(k, h){ try{ await idbDo('readwrite', st => h ? st.put(h, k) : st.delete(k)); }catch(e){ /* 覚えられなくても、その場では使える */ } }
+async function loadHandle(k){ try{ return await idbDo('readonly', st => st.get(k)); }catch(e){ return null; } }
+async function permitted(h, mode){ if(!h || !h.queryPermission) return true; return (await h.queryPermission({mode})) === 'granted'; }
+async function askPermission(h, mode){ if(await permitted(h, mode)) return true; return (await h.requestPermission({mode})) === 'granted'; }
+async function fileExists(dir, name){ try{ await dir.getFileHandle(name); return true; }catch(e){ return false; } }
+
+async function listVsm(dir, prefix=''){
+  const out = [];
+  for await (const [name, h] of dir.entries()){
+    if(name.startsWith('.') || name.startsWith('~$')) continue;
+    if(h.kind === 'directory') out.push(...await listVsm(h, prefix + name + '/'));
+    else if(/\.vsm$/i.test(name)) out.push({path: prefix + name, h});
+  }
+  return out.sort((a,b) => a.path.localeCompare(b.path, 'ja'));
+}
+async function readSelf(){
+  const vh = await A.tool.getFileHandle(SELF_NAME);      // ないと NotFoundError
+  const file = await vh.getFile();
+  const text = await file.text();
+  const i = text.indexOf(DATA_MARK);
+  if(i < 0) throw new Error('OLD');
+  const j = text.indexOf(DATA_END, i);
+  let data = null; try{ data = JSON.parse(text.slice(i + DATA_MARK.length, j)); }catch(e){}
+  return {vh, file, text, i, j, data};
+}
+function selfError(e){
+  if(e && e.name === 'NotFoundError') return `選んだフォルダに ${SELF_NAME} がありません。このページが入っているフォルダを選んでください。`;
+  if(e && e.message === 'OLD') return `${SELF_NAME} が古い版です（データの置き場所がありません）。新しい版に入れ替えてください。`;
+  return `${SELF_NAME} を読み込めません（${e && e.message || e}）`;
+}
+function adminMsg(kind, html){ S.adminMsg = html ? `<div class="msg ${kind}">${html}</div>` : ''; const el = $('#adminMsg'); if(el) el.innerHTML = S.adminMsg; }
+/** 試合リストの1行（画面で入力中 ＞ 試合リスト.xlsx ＞ このページに保存済み の順に優先） */
+function entryOf(id){
+  const base = (S.list||[]).find(e => e.file===id) || {}, x = (A.xlsx && A.xlsx[id]) || {}, ed = A.edits[id] || {};
+  const pick = k => ed[k] !== undefined ? ed[k] : x[k] !== undefined ? x[k] : base[k] !== undefined ? base[k] : '';
+  return {file:id, kind: pick('kind'), youtube: String(pick('youtube')||'').trim(), memo: String(pick('memo')||'').trim()};
+}
+function knownIds(){ const s = new Set((S.list||[]).map(e => e.file)); if(A.xlsx) Object.keys(A.xlsx).forEach(k => s.add(k)); return s; }
+function playerName(c, side, num){ const r = ((c.roster||{})[side]||{})[num]; return r && r[0] ? r[0] : ''; }
+function whoText(c, side, num){ const n = playerName(c, side, num); return `${esc(side===1?c.t1:c.t2)} #${num}${n ? ' '+esc(n) : ''}`; }
+/** 自動チェックの1件を文章に */
+function alertHtml(c, a, yt){
+  const SK = {S:'サーブ', R:'レセ', A:'アタック', B:'ブロック'};
+  const where = a.set ? `第${a.set}セット ${a.h!=null ? `${a.h}-${a.a}` : ''}` : '';
+  const play = a.skill ? `${whoText(c, a.side, a.num)} の${SK[a.skill]}（${esc(a.eff)}）` : '';
+  const alt = a.alt ? `${whoText(c, a.alt.side, a.alt.num)}` : '';
+  const T = {
+    offcourt: () => a.dummy ? `${play}：仮チームの名簿にない背番号です（打ち間違いの可能性）`
+      : `${play}：このときコートにいない選手です。${a.alt ? `コードでは <b>${alt}</b>（出場中）なので、そちらの可能性が高いです` : 'チームか背番号の付け間違いの可能性があります'}`,
+    roster: () => `${play}：名簿にない背番号です`,
+    team: () => `${play}：コードでは <b>${alt}</b> です。どちらのチームのアタックか、映像で確認してください`,
+    serve: () => a.why === 'turn' ? `${play}：サーブ権のないチームのサーブになっています` : `${play}：ローテーション上のサーバーは #${a.expect} です`,
+    score: () => `第${a.set}セット ${a.from.join('-')} → ${a.to.join('-')}：プレーの記録がないまま得点が変わっています（手入力の修正）`,
+    block: () => `${esc(a.side===1?c.t1:c.t2)}の被ブロック ${a.blocked}本と、${esc(a.side===1?c.t2:c.t1)}のブロック決定 ${a.kill}本が合いません`,
+    unknown: () => `このツールで使わない評価のプレーが ${a.count}本ありました（集計に含めていません）`,
+    notime: () => `時刻のないプレーが ${a.count}本あります（映像では再生できません）`,
+  };
+  const r = a.t != null ? clipRange(a.t) : null;
+  const link = r && yt ? ` <a class="ytl" href="https://youtu.be/${esc(yt)}?t=${Math.floor(r[0])}" target="_blank" rel="noopener">${fmtVT(a.t)} ↗</a>` : a.t != null ? ` <span class="muted num">${fmtVT(a.t)}</span>` : '';
+  return `<li>${a.type!=='score' && where ? `<span class="where">${where}</span>` : ''}${(T[a.type] || (() => esc(a.type)))()}${link}</li>`;
+}
+const ALERT_ORDER = ['offcourt','team','roster','serve','score','block','notime','unknown'];
+
+function pageAdmin(){
+  const dis = !fsSupported() || IS_ARCHIVE || IS_PUBLIC_COPY ? 'disabled' : '';
+  return `
+  ${IS_PUBLIC_COPY ? `<div class="msg warn">これは公開用のコピー（${PUBLIC_FILE}）です。データの更新は、元のページ（バレー分析ツール.html）の「管理者」タブで行ってください。</div>` : ''}
+  ${IS_ARCHIVE ? '<div class="msg warn">これは過去版（archive）のページです。データの更新は、最新版のページの「管理者」タブで行ってください。</div>' : ''}
+  ${!fsSupported() ? '<div class="msg err">このブラウザはフォルダの読み書きに対応していません。<b>Chrome または Edge</b> で開いてください。</div>' : ''}
+  <div id="adminMsg">${S.adminMsg || ''}</div>
+  <div class="card">
+    <h2>データの更新 <span class="sub">管理者用（このパソコンで開いたときだけ表示されます）</span></h2>
+    <p class="hint" style="margin:0">試合フォルダの .vsm を読み込み、試合リスト（試合区分・YouTube URL）と一緒に、このページ（<code>${esc(SELF_NAME)}</code>）へ同じ名前で保存します。前の版は <code>${ARCHIVE}</code> フォルダに日付つきで残ります。公開用のコピー（<code>${PUBLIC_DIR}/${PUBLIC_FILE}</code>）と <code>${LIST_FILE}</code> も同時に書き出します。</p>
+  </div>
+  <div class="card section">
+    <h2><span class="num-badge">1</span>保存先（このページがあるフォルダ）</h2>
+    <p class="adesc"><code>${esc(SELF_NAME)}</code> が入っているフォルダを選びます。</p>
+    <div class="pick"><button class="btn" data-pick="tool" ${dis}>フォルダを選ぶ</button><div class="astate" id="st-tool"></div></div>
+  </div>
+  <div class="card section">
+    <h2><span class="num-badge">2</span>試合フォルダ</h2>
+    <p class="adesc">VolleyStation のゲームデータ（<code>.vsm</code>）を入れたフォルダです。サブフォルダも読み込みます。ファイル名の先頭を <code>2025-10-26_同志社-桃院.vsm</code> のように試合日にしてください。</p>
+    <div class="pick"><button class="btn" data-pick="matches" ${dis}>フォルダを選ぶ</button><div class="astate" id="st-matches"></div></div>
+  </div>
+  <div class="card section">
+    <h2><span class="num-badge">3</span>試合リスト <span class="sub">試合区分と YouTube の URL を入れます</span></h2>
+    <div class="pick" style="margin-left:0"><button class="btn" id="btnScan" ${dis}>試合フォルダを読み込む</button><span class="aprog" id="scanProg"></span>
+      ${A.scan ? `<span class="hint">${fmtStamp(A.scan.at)} に読み込み（${esc(A.scan.folder)}・.vsm ${A.scan.count}件）</span>` : ''}</div>
+    <div id="listBox">${adminListHtml()}</div>
+  </div>
+  <div class="card section">
+    <div class="row"><button class="btn primary big" id="btnUpdate" disabled>保存して更新する</button><span class="aprog" id="adminProg"></span></div>
+    <p class="hint" style="margin:10px 0 0">選んだフォルダは次回も覚えています。ブラウザに「ファイルの閲覧・編集を許可しますか」と聞かれたら許可してください（「毎回許可」を選ぶと次から聞かれません）。</p>
+  </div>
+  ${S.adminResult ? `<div class="card section"><h2>更新の結果</h2>${S.adminResult}</div>` : ''}
+  <div class="card section"><h2>現在のデータと過去版</h2><div id="adminCurrent"><p class="hint">保存先のフォルダを選ぶと表示されます。</p></div></div>
+  <div class="card section"><h2>公開（スマホで見られるようにする）</h2>
+    <p class="hint" style="margin:0 0 6px">更新すると <code>${PUBLIC_DIR}/${PUBLIC_FILE}</code> ができます。これを GitHub にアップロードすると、URL を知っている人がスマホで見られます（手順は「バレー分析ツール_機能一覧.md」の「公開の手順」）。公開したページには「KPI・指標設定」と「管理者」のタブは出ません。</p></div>`;
+}
+function lsumHtml(){
+  if(!A.scan) return '';
+  const unset = A.scan.ok.filter(c => !c.isAB && !entryOf(c.id).kind).length, noUrl = A.scan.ok.filter(c => !ytId(entryOf(c.id).youtube)).length;
+  return `<span><b>${A.scan.ok.length}</b>試合</span>${unset ? `<span class="badge ng">試合区分が未設定 ${unset}</span>` : ''}${noUrl ? `<span class="badge kind">映像なし ${noUrl}</span>` : ''}
+    <span class="hint">入力した内容は「保存して更新する」で保存されます。</span>`;
+}
+function adminListHtml(){
+  if(!A.scan) return `<p class="hint">「試合フォルダを読み込む」を押すと、.vsm ごとに1行ずつ並びます。${(S.list||[]).length ? `いま保存されている試合リストは ${S.list.length}件です。` : ''}</p>`;
+  const known = knownIds();
+  const rows = A.scan.ok.map(c => {
+    const e = entryOf(c.id), isNew = !known.has(c.id), n = c.alerts.length, yt = ytId(e.youtube);
+    const opp = c.isAB ? `${esc(c.t1)}（AB戦）` : `${esc(c.t1)}${c.dummy[1]?'（仮）':''} vs ${esc(c.t2)}${c.dummy[2]?'（仮）':''}`;
+    const kindSel = c.isAB ? '<span class="badge ab">AB戦</span>'
+      : `<select data-lk="kind" data-file="${esc(c.id)}" class="${e.kind ? '' : 'unset'}">${[['','未設定'],['公式戦','公式戦'],['練習試合','練習試合']].map(([v,t]) => `<option value="${v}" ${e.kind===v?'selected':''}>${t}</option>`).join('')}</select>`;
+    const ytSt = !e.youtube ? '<span class="ytst none" title="未登録">—</span>' : yt ? '<span class="ytst ok" title="URL を読み取れました">✓</span>' : '<span class="ytst ng" title="YouTube の URL として読み取れません">✕</span>';
+    const alerts = c.alerts.slice().sort((x,y) => ALERT_ORDER.indexOf(x.type) - ALERT_ORDER.indexOf(y.type));
+    return `<tr class="${isNew?'new':''}">
+      <td class="l"><code>${esc(c.file)}</code>${isNew ? ' <span class="badge new">新規</span>' : ''}</td>
+      <td class="l num">${c.date}</td><td class="l">${opp}</td><td class="l">${kindSel}</td>
+      <td class="l"><div class="ytin"><input type="text" data-lk="youtube" data-file="${esc(c.id)}" value="${esc(e.youtube)}" placeholder="https://youtu.be/…">${ytSt}</div></td>
+      <td class="l"><input type="text" data-lk="memo" data-file="${esc(c.id)}" value="${esc(e.memo)}" placeholder="任意"></td>
+      <td class="l">${n ? `<button class="btn small ${A.open[c.id]?'on':''}" data-aopen="${esc(c.id)}">要確認 ${n}件 ${A.open[c.id]?'▴':'▾'}</button>` : '<span class="badge okb">問題なし</span>'}</td></tr>
+      ${n && A.open[c.id] ? `<tr class="adetail"><td colspan="7"><ul class="alerts">${alerts.map(a => alertHtml(c, a, yt)).join('')}</ul>
+        <p class="hint" style="margin:4px 0 0">数字に関わる間違い（選手・チーム・評価）は VolleyStation で直して、もう一度読み込んでください。</p></td></tr>` : ''}`;
+  }).join('');
+  const gone = (S.list||[]).filter(e => !A.scan.ok.some(c => c.id===e.file));
+  return `
+    ${A.xlsxNote ? `<div class="msg warn" style="margin:10px 0 0">${A.xlsxNote}</div>` : ''}
+    <div class="lsum" id="lsum">${lsumHtml()}</div>
+    <div class="tbl-wrap" style="margin-top:8px"><table class="ltbl"><thead><tr><th class="l">ファイル</th><th class="l">試合日</th><th class="l">対戦</th><th class="l">試合区分</th><th class="l">YouTube URL</th><th class="l">メモ</th><th class="l">自動チェック</th></tr></thead>
+      <tbody>${rows || '<tr><td class="l muted" colspan="7">.vsm が見つかりませんでした</td></tr>'}</tbody></table></div>
+    ${A.scan.bad.length ? `<div class="msg warn" style="margin:10px 0 0"><b>${A.scan.bad.length}件のファイルを読み飛ばします</b><ul>${A.scan.bad.map(s => `<li><code>${esc(s.file)}</code> — ${esc(s.reason)}</li>`).join('')}</ul></div>` : ''}
+    ${gone.length ? `<p class="hint">いまの試合リストにあって、フォルダに見つからない .vsm が ${gone.length}件あります（${gone.map(e => esc(e.file)).join('、')}）。保存すると、その試合はデータから外れます。</p>` : ''}`;
+}
+async function afterAdmin(){
+  if(!A.loaded){ A.loaded = true; for(const k of ['tool','matches']) A[k] = await loadHandle(k) || null; }
+  if(S.page !== 'admin') return;
+  const st = async (k) => {
+    const el = $('#st-'+k); if(!el) return;
+    const h = A[k];
+    if(!h){ el.innerHTML = '<span class="dot"></span><span class="muted">未選択</span>'; return; }
+    const ok = await permitted(h, A_MODE[k]);
+    el.innerHTML = `<span class="dot ${ok?'on':''}"></span><b>${esc(h.name)}</b>${ok ? '' : '<span class="muted">（読み込むときに許可を求めます）</span>'}`;
+  };
+  await st('tool'); await st('matches');
+  const off = !fsSupported() || IS_ARCHIVE || IS_PUBLIC_COPY;
+  const btn = $('#btnUpdate'); if(btn) btn.disabled = off || A.busy || !A.tool || !A.matches;
+  const bs = $('#btnScan'); if(bs) bs.disabled = off || A.busy || !A.matches;
+  const el = $('#adminCurrent'); if(!el) return;
+  if(!A.tool || !(await permitted(A.tool, 'readwrite'))){ el.innerHTML = '<p class="hint">保存先のフォルダを選ぶ（または更新する）と表示されます。</p>'; return; }
+  let html = '';
+  try{
+    const v = await readSelf(); const m = v.data && v.data.meta;
+    html += `<dl class="akv"><dt>最新版</dt><dd><code>${esc(SELF_NAME)}</code>（${fmtSize(v.file.size)}）</dd>
+      <dt>データの更新日時</dt><dd>${m && v.data.version===2 ? `<b>${fmtStamp(m.updatedAt)}</b>（試合 ${m.matchCount}件・読み飛ばし ${m.skipped}件）` : '<span class="muted">まだデータがありません</span>'}</dd></dl>`;
+  }catch(e){ html += `<p class="hint">${esc(selfError(e))}</p>`; }
+  try{
+    const ad = await A.tool.getDirectoryHandle(ARCHIVE);
+    const rows = [];
+    for await (const [name, h] of ad.entries()){ if(h.kind==='file' && /\.html?$/i.test(name)){ const f = await h.getFile(); rows.push({name, size:f.size}); } }
+    rows.sort((a,b) => b.name.localeCompare(a.name));
+    html += rows.length ? `<div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th class="l">過去版（${ARCHIVE} フォルダ・${rows.length}件）</th><th>大きさ</th></tr></thead><tbody>${rows.map(r =>
+      `<tr><td class="l"><code>${esc(r.name)}</code></td><td class="num">${fmtSize(r.size)}</td></tr>`).join('')}</tbody></table></div>
+      <p class="hint">過去版はそのまま開けます（その時点のデータで表示されます）。</p>` : '<p class="hint">過去版はまだありません。</p>';
+  }catch(e){ html += '<p class="hint">過去版はまだありません。データの入ったページを更新すると、前の版がここに残ります。</p>'; }
+  if(S.page === 'admin' && $('#adminCurrent')) $('#adminCurrent').innerHTML = html;
+}
+async function adminPick(k){
+  adminMsg();
+  try{
+    let h;
+    if(k === 'tool') h = await showDirectoryPicker({id:'vsa-tool', mode:'readwrite'});
+    if(k === 'matches') h = await showDirectoryPicker({id:'vsa-matches', mode:'read'});
+    if(k === 'tool'){
+      const keep = A.tool; A.tool = h;
+      try{ await readSelf(); }catch(e){ A.tool = keep; adminMsg('err', esc(selfError(e))); await afterAdmin(); return; }
+    }
+    if(k === 'matches') A.scan = null;
+    A[k] = h; await saveHandle(k, h);
+  }catch(e){ if(e && e.name !== 'AbortError') adminMsg('err', `選べませんでした：${esc(e.message||e)}`); }
+  render();
+}
+async function needPermissions(keys){
+  // 許可はボタンを押したときにしか求められないので、1つずつ
+  for(const k of keys){
+    if(!A[k]) continue;
+    try{ if(!(await askPermission(A[k], A_MODE[k]))){ adminMsg('err', `「${esc(A[k].name)}」へのアクセスが許可されませんでした。`); return false; } }
+    catch(e){ adminMsg('warn', 'ブラウザの許可の確認が続いています。もう一度ボタンを押してください。'); return false; }
+  }
+  return true;
+}
+function readListSheet(rows){
+  const out = {};
+  const hi = rows.findIndex(r => r && r.some(x => String(x||'').trim() === 'vsmファイル名'));
+  if(hi < 0) return out;
+  const hdr = rows[hi].map(x => String(x||'').trim()), col = n => hdr.indexOf(n);
+  for(const r of rows.slice(hi + 1)){
+    if(!r) continue;
+    const f = String(r[col('vsmファイル名')] ?? '').trim(); if(!f) continue;
+    const kind = String(r[col('試合区分')] ?? '').trim();
+    out[f] = { kind: ['公式戦','練習試合'].includes(kind) ? kind : '', youtube: String(r[col('YouTube URL')] ?? '').trim(), memo: String(r[col('メモ')] ?? '').trim() };
+  }
+  return out;
+}
+/** 試合フォルダの .vsm と、試合リスト.xlsx（あれば）を読み込む */
+async function adminScan(){
+  adminMsg();
+  if(!(await needPermissions(['matches','tool']))){ await afterAdmin(); return false; }
+  A.busy = true; await afterAdmin();
+  const say = t => { const el = $('#scanProg'); if(el) el.textContent = t; };
+  try{
+    say('試合フォルダを確認しています…');
+    const list = await listVsm(A.matches);
+    const ok = [], bad = [], seen = new Set();
+    for(let n = 0; n < list.length; n++){
+      say(`.vsm を読み込んでいます… ${n+1} / ${list.length}`);
+      const it = list[n];
+      let v = null;
+      try{ v = JSON.parse(await (await it.h.getFile()).text()); }catch(e){ bad.push({file:it.path, reason:'VolleyStation のゲームデータ（.vsm）として読めません'}); continue; }
+      const r = parseVsm(it.path, v);
+      if(!r.ok){ bad.push({file:it.path, reason:r.reason}); continue; }
+      if(seen.has(r.match.id)){ bad.push({file:it.path, reason:'同じ名前の .vsm が別のフォルダにもあります（重複）'}); continue; }
+      seen.add(r.match.id); ok.push(r.match);
+    }
+    ok.sort((a,b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+    A.xlsx = null; A.xlsxNote = '';
+    if(A.tool && await fileExists(A.tool, LIST_FILE)){
+      say(`${LIST_FILE} を読み込んでいます…`);
+      if(await loadXLSX()){
+        try{ const wb = XLSX.read(await (await (await A.tool.getFileHandle(LIST_FILE)).getFile()).arrayBuffer(), {type:'array'});
+          A.xlsx = readListSheet(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, raw:false, defval:null})); }
+        catch(e){ A.xlsxNote = `${LIST_FILE} を読み込めませんでした。このページに保存済みの内容を使います。`; }
+      } else A.xlsxNote = `${LIST_FILE} を読むライブラリを読み込めませんでした（インターネット接続を確認してください）。このページに保存済みの内容を使います。`;
+    }
+    A.scan = {at: Date.now(), folder: A.matches.name, count: list.length, ok, bad};
+    say('');
+    return true;
+  }catch(e){
+    say(''); adminMsg('err', `試合フォルダを読み込めませんでした：${esc(e && e.message || e)}`); return false;
+  }finally{
+    A.busy = false;
+    if(S.page === 'admin'){ render(); }
+  }
+}
+function listWorkbook(matches, list){
+  const aoa = [LIST_HEAD];
+  matches.forEach(c => { const e = list.find(x => x.file===c.id) || {}; aoa.push([c.id, c.date, `${c.t1} vs ${c.t2}`, c.isAB ? 'AB戦' : (e.kind || '未設定'), e.youtube || '', e.memo || '']); });
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [{wch:34},{wch:12},{wch:30},{wch:10},{wch:48},{wch:30}];
+  ws['!autofilter'] = {ref: `A1:F${aoa.length}`};
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '試合リスト');
+  return XLSX.write(wb, {bookType:'xlsx', type:'array'});
+}
+async function writeFile(dir, name, content){ const w = await (await dir.getFileHandle(name, {create:true})).createWritable(); await w.write(content); await w.close(); }
+async function adminUpdate(){
+  adminMsg(); S.adminResult = '';
+  if(!(await needPermissions(['tool','matches']))){ await afterAdmin(); return; }
+  if(!A.scan && !(await adminScan())) return;
+  A.busy = true; await afterAdmin();
+  const prog = $('#adminProg'), say = t => { if(prog) prog.textContent = t; };
+  try{
+    say('このページの今の版を確認しています…');
+    const v = await readSelf();
+    const list = A.scan.ok.map(c => { const e = entryOf(c.id); return {file:c.id, kind: c.isAB ? 'AB戦' : (e.kind||''), youtube:e.youtube, memo:e.memo}; });
+    const data = { version:2,
+      meta:{ updatedAt: Date.now(), matchFolder: A.scan.folder, fileCount: A.scan.count, matchCount: A.scan.ok.length, skipped: A.scan.bad.length },
+      list, matches: A.scan.ok, skipped: A.scan.bad, settings: S.settings };
+    // 前の版を archive に保存（データが入っているときだけ）→ 失敗したら最新版も上書きしない
+    let archived = null;
+    if(v.data && (Array.isArray(v.data.matches) || Array.isArray(v.data.files))){
+      say('前の版を archive に保存しています…');
+      const ad = await A.tool.getDirectoryHandle(ARCHIVE, {create:true});
+      const stamp = fileStamp((v.data.meta && v.data.meta.updatedAt) || v.file.lastModified);
+      let name = `${SELF_BASE}_${stamp}.html`;
+      for(let k = 2; await fileExists(ad, name); k++) name = `${SELF_BASE}_${stamp}_${k}.html`;
+      await writeFile(ad, name, v.text);
+      archived = name;
+    }
+    say('最新版を保存しています…');
+    const json = JSON.stringify(data).replace(/</g, '\\u003c');
+    const newText = v.text.slice(0, v.i + DATA_MARK.length) + json + v.text.slice(v.j);
+    const w = await v.vh.createWritable(); await w.write(newText); await w.close();
+    const notes = [];
+    say('公開用のコピーを書き出しています…');
+    let pub = false;
+    try{ await writeFile(await A.tool.getDirectoryHandle(PUBLIC_DIR, {create:true}), PUBLIC_FILE, newText); pub = true; }
+    catch(e){ notes.push(`公開用のコピー（${PUBLIC_DIR}/${PUBLIC_FILE}）を書き出せませんでした（${esc(e && e.message || e)}）。`); }
+    say(`${LIST_FILE} を書き出しています…`);
+    let xl = false;
+    if(await loadXLSX()){
+      try{ await writeFile(A.tool, LIST_FILE, listWorkbook(A.scan.ok, list)); xl = true; }
+      catch(e){ notes.push(`${LIST_FILE} を書き出せませんでした。Excel で開いている場合は閉じてから、もう一度更新してください。`); }
+    } else notes.push(`${LIST_FILE} を書き出すライブラリを読み込めませんでした（インターネット接続を確認してください）。`);
+    say('');
+    // 結果
+    const ok = A.scan.ok, kinds = {}; list.forEach(e => { const k = e.kind || '未設定'; kinds[k] = (kinds[k]||0) + 1; });
+    const dates = ok.map(m => m.date).sort(), nAlert = ok.reduce((s,c) => s + c.alerts.length, 0), noUrl = list.filter(e => !ytId(e.youtube)).length;
+    S.adminResult = `<dl class="akv">
+      <dt>保存した最新版</dt><dd><code>${esc(SELF_NAME)}</code>（${fmtSize(new Blob([newText]).size)}・${fmtStamp(data.meta.updatedAt)}）</dd>
+      <dt>過去版</dt><dd>${archived ? `<code>${ARCHIVE}/${esc(archived)}</code>` : '<span class="muted">前の版にデータがなかったため、作っていません</span>'}</dd>
+      <dt>公開用のコピー</dt><dd>${pub ? `<code>${PUBLIC_DIR}/${PUBLIC_FILE}</code>` : '<span class="muted">書き出せませんでした</span>'}</dd>
+      <dt>試合リスト</dt><dd>${xl ? `<code>${LIST_FILE}</code>` : '<span class="muted">書き出せませんでした</span>'}</dd>
+      <dt>試合</dt><dd><b>${ok.length}件</b>${ok.length ? `（${Object.entries(kinds).map(([k,n]) => `${esc(k)} ${n}`).join('・')}）　${dates[0]} 〜 ${dates[dates.length-1]}` : ''}</dd>
+      <dt>映像</dt><dd>${ok.length - noUrl}試合に YouTube の URL あり${noUrl ? `（なし ${noUrl}試合）` : ''}</dd>
+      <dt>自動チェック</dt><dd>${nAlert ? `要確認 ${nAlert}件（試合リストの「要確認」で見られます）` : '問題なし'}</dd></dl>
+      ${notes.length ? `<div class="msg warn" style="margin:12px 0 0">${notes.join('<br>')}</div>` : ''}
+      ${A.scan.bad.length ? `<div class="msg warn" style="margin:12px 0 0"><b>${A.scan.bad.length}件のファイルを読み飛ばしました</b><ul>${A.scan.bad.map(s => `<li><code>${esc(s.file)}</code> — ${esc(s.reason)}</li>`).join('')}</ul></div>` : ''}`;
+    S.adminMsg = `<div class="msg ok"><b>更新しました。</b> このページにも最新のデータを反映しました。次からは、このページを開くだけで今回のデータが表示されます。</div>`;
+    // 画面にもすぐ反映（ファイルと同じ内容）
+    A.edits = {}; A.xlsx = null;
+    applyData(data, false);
+    S.dismissed = true;
+  }catch(e){
+    say('');
+    adminMsg('err', e && (e.name==='NotFoundError' || e.message==='OLD') ? esc(selfError(e)) : `更新できませんでした：${esc(e && e.message || e)}<br>このページのファイルは変更していません。`);
+  }finally{
+    A.busy = false; render();
+  }
+}
+
+/* ---------- イベント（プレー映像・管理者タブ） ---------- */
+document.addEventListener('click', e => {
+  if(e.target.closest('a.ytl')) return;      // YouTube のリンクはそのまま新しいタブで開く
+  const b = e.target.closest('[data-vskip],[data-vunskip],[data-vact],[data-vplay],[data-veff],[data-vgo],[data-vmatch],[data-vuid],[data-aopen]');
+  if(!b) return;
+  const d = b.dataset;
+  if(d.vskip){
+    S.vid.skip.add(d.vskip);
+    if(S.vid.cur === d.vskip){ const nx = vidNeighbor(1); if(nx && YTP.endAt != null) vidPlay(nx.uid); else ytStop(); }
+    return render();
+  }
+  if(d.vunskip){ S.vid.skip.delete(d.vunskip); return render(); }
+  if(d.vact){
+    const a = d.vact;
+    if(a === 'unskipall'){ S.vid.skip.clear(); return render(); }
+    if(a === 'playall'){ const it = (S._vidItems||[]).find(x => playable(x) && !S.vid.skip.has(x.uid)); if(it) vidPlay(it.uid); return; }
+    if(a === 'replay'){ if(S.vid.cur) vidPlay(S.vid.cur); return; }
+    if(a === 'prev' || a === 'next'){ const nx = vidNeighbor(a === 'next' ? 1 : -1); if(nx) vidPlay(nx.uid); else ytMsg(a === 'next' ? '最後のプレーです。' : '最初のプレーです。'); return; }
+    if(a === 'skip'){
+      if(!S.vid.cur) return;
+      const cur = S.vid.cur, nx = vidNeighbor(1);
+      S.vid.skip.add(cur); render();
+      if(nx) vidPlay(nx.uid); else { ytStop(); ytMsg('最後のプレーです。'); }
+      return;
+    }
+  }
+  if(d.vplay){ S.vid.play = d.vplay; S.vid.effs = null; S.vid.cur = null; ytStop(); return render(); }
+  if(d.veff){
+    if(d.veff === '*') S.vid.effs = null;
+    else {
+      const set = new Set(S.vid.effs || []);
+      set.has(d.veff) ? set.delete(d.veff) : set.add(d.veff);
+      S.vid.effs = set.size ? PLAY[S.vid.play].good.filter(x => set.has(x)) : null;
+    }
+    return render();
+  }
+  if(d.vgo){
+    let g = null; try{ g = JSON.parse(d.vgo); }catch(err){ return; }
+    S.player = g.player || ''; S.vid.play = g.play; S.vid.effs = g.effs || null; S.vid.match = g.match || ''; S.vid.cur = null;
+    S.page = 'video'; window.scrollTo(0,0); return render();
+  }
+  if(d.vmatch){ S.vid.match = d.vmatch; S.vid.effs = null; S.vid.cur = null; S.page = 'video'; window.scrollTo(0,0); return render(); }
+  if(d.vuid){
+    const it = (S._vidItems||[]).find(x => x.uid === d.vuid);
+    if(it && S.vid.skip.has(it.uid)) return;
+    if(it) vidPlay(it.uid);
+    return;
+  }
+  if(d.aopen){ A.open[d.aopen] = !A.open[d.aopen]; const el = $('#listBox'); if(el) el.innerHTML = adminListHtml(); return; }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if(t.id === 'vMatch'){ S.vid.match = t.value; S.vid.cur = null; return render(); }
+  if(t.id === 'vAuto'){ S.vid.auto = t.checked; return; }
+  if(t.dataset && t.dataset.lk === 'kind'){
+    (A.edits[t.dataset.file] = A.edits[t.dataset.file] || {}).kind = t.value;
+    t.classList.toggle('unset', !t.value);
+    const el = $('#lsum'); if(el) el.innerHTML = lsumHtml();
+  }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if(!t.dataset || !t.dataset.lk || t.dataset.lk === 'kind') return;
+  (A.edits[t.dataset.file] = A.edits[t.dataset.file] || {})[t.dataset.lk] = t.value;
+  if(t.dataset.lk === 'youtube'){
+    const st = t.parentElement.querySelector('.ytst'), v = t.value.trim(), ok = ytId(v);
+    if(st){ st.className = 'ytst ' + (!v ? 'none' : ok ? 'ok' : 'ng'); st.textContent = !v ? '—' : ok ? '✓' : '✕';
+      st.title = !v ? '未登録' : ok ? 'URL を読み取れました' : 'YouTube の URL として読み取れません'; }
+    const el = $('#lsum'); if(el) el.innerHTML = lsumHtml();
+  }
+});
+window.addEventListener('resize', hdrHeight);
+
+// テスト・連携用（外部送信はしません）
+window.VSA = { S, A, YTP, render, applyData };
+loadEmbedded();
+vidStage();
+render();
+
+</script>
+</body>
+</html>
